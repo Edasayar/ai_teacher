@@ -4,7 +4,7 @@ cd /d "%~dp0"
 where node >nul 2>nul || (echo Node.js bulunamadi. https://nodejs.org adresinden LTS surumunu kurup tekrar deneyin. & pause & exit /b 1)
 if not exist .env.local (
   copy .env.local.example .env.local >nul
-  echo .env.local olusturuldu. ANTHROPIC_API_KEY satirini doldurup bu dosyayi tekrar calistirin. (Demo odeme acik: PAYMENT_DEMO=1)
+  echo .env.local olusturuldu. ANTHROPIC_API_KEY satirini doldurup bu dosyayi tekrar calistirin. Demo odeme acik: PAYMENT_DEMO=1
   notepad .env.local
   pause
   exit /b 0
