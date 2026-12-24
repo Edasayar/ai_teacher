@@ -16,7 +16,7 @@ const FAQ = [
   ["Hangi sınıflar ve dersler var?", "Şu an 8. sınıf (LGS) matematik. Diğer sınıf ve dersler sırayla eklenecek."],
   ["Standart ile Pro arasındaki fark ne?", "İkisinde de fotoğraflı soru çözümü, araya girme, yoklama soruları ve benzer soru var. Pro'da ayrıca ünite ünite konu anlatımı ve daha fazla günlük soru hakkı bulunur."],
   ["Günlük soru hakkı nasıl sayılır?", "Tahtada çözdürdüğün her soru, her benzer soru ve her konu anlatımı bir hak sayılır. Ders sırasında araya girip sorduğun sorular hakkından düşmez. Haklar her gece 00:00'da yenilenir."],
-  ["Paket otomatik yenilenir mi?", "Hayır. Satın aldığın paket 30 gün geçerlidir; süre bitince istersen yeniden alırsın. Kartından habersiz çekim yapılmaz."],
+  ["Paket otomatik yenilenir mi?", "Hayır. Satın aldığın paket belirli bir süre (paket kartında yazar) geçerlidir; süre bitince istersen yeniden alırsın. Kartından habersiz çekim yapılmaz."],
   ["Yapay zekâ hata yapar mı?", "Yapabilir. Öğretmen her çözümü kendi içinde kontrol ederek anlatır ama emin olmadığın bir yeri öğretmenine ya da kitabına danışmanı öneririz."],
   ["Çocuğumun verileri nasıl korunuyor?", "18 yaşından küçük öğrenciler velisinin onayıyla kaydolur. Ses kayıtları saklanmaz; ayrıntılar KVKK aydınlatma metninde."],
 ];

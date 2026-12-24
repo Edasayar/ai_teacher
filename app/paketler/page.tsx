@@ -11,7 +11,7 @@ export default async function Paketler() {
   return (
     <div className="page"><div className="wrap">
       <h1>Paketler</h1>
-      <p className="lead">Aylık paketler 30 gün geçerlidir ve otomatik yenilenmez. Ödemeler iyzico ile güvenle alınır.</p>
+      <p className="lead">Paketler otomatik yenilenmez; süre bitince istersen yeniden alırsın. Ödemeler iyzico ile güvenle alınır.</p>
       <Pricing current={sub?.plan} />
     </div></div>
   );

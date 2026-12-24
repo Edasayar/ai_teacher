@@ -14,7 +14,13 @@ Tanıtım sitesi, üyelik, iyzico ile paket satışı ve paketlere göre erişim
 | `/odeme/standard`, `/odeme/pro` | Fatura bilgileri → iyzico ödeme sayfası |
 | `/kvkk`, `/mesafeli-satis`, `/iade`, `/kullanim-kosullari` | Yasal metin **şablonları** (doldurulmalı, hukukçuya inceletilmeli) |
 
-### Paketler ve erişim (`lib/config.ts` ya da `.env.local`)
+### Yönetim paneli (`/yonetim/paketler`)
+
+`.env.local` içindeki `ADMIN_EMAILS` satırına kendi e-postanı yaz (birden fazlaysa virgülle ayır), uygulamayı yeniden başlat ve o e-postayla üye ol ya da giriş yap. Üst menüde **Yönetim** düğmesi çıkar.
+
+Panelde Standart ya da Pro'yu seçip şunları düzenlersin: paket adı, fiyat, süre, günlük soru hakkı, kart etiketi, satışta olup olmadığı, **yetkiler** (soru çözümü, fotoğraflı soru, araya girme, benzer soru, konu anlatımı) ve fiyat kartındaki maddeler. Kaydedince site ve uygulama hemen yeni değerleri kullanır. Kapalı yetki sunucuda engellenir ve uygulamada ilgili düğme gizlenir. Fiyat değişikliği yalnızca yeni satın almaları etkiler; yetki değişikliği mevcut abonelere de hemen yansır.
+
+### Paketler ve erişim (başlangıç değerleri; sonrasında yönetim panelinden)
 
 | | Standart | Pro |
 |---|---|---|
@@ -25,7 +31,7 @@ Tanıtım sitesi, üyelik, iyzico ile paket satışı ve paketlere göre erişim
 
 - **Ücretsiz deneme:** Yeni üyeye 3 soru (kart istemeden). `TRIAL_QUESTIONS=0` ile kapatılabilir. Deneme soruları paketin günlük hakkından düşmez.
 - **Ne sayılır:** Her çözülen soru, benzer soru ve konu anlatımı 1 hak. Ders sırasında araya girip sorulan sorular sayılmaz. Haklar her gece 00:00'da yenilenir (Türkiye saati).
-- **Kontrol sunucuda:** Hak, yapay zekâya istek gitmeden önce sunucuda düşülür. Yapay zekâ cevap veremezse hak geri verilir. Konu anlatımı Pro değilse sunucu reddeder.
+- **Kontrol sunucuda:** Hak, yapay zekâya istek gitmeden önce sunucuda düşülür. Yapay zekâ cevap veremezse hak geri verilir. Pakette kapalı olan yetki (ör. konu anlatımı) sunucuda reddedilir. Ücretsiz deneme, Standart paketin yetkileriyle çalışır (konu anlatımı hariç).
 - **Yenileme:** Paketler otomatik yenilenmez. Süre devam ederken yeniden alınırsa yeni süre mevcut sürenin sonuna eklenir.
 
 ## Çalıştırma

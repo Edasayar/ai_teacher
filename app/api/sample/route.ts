@@ -70,8 +70,11 @@ export async function POST(req: Request) {
   );
 
   let charged: Awaited<ReturnType<typeof consume>> | null = null;
-  if (!isRetry) {
-    charged = await consume(user, purpose);
+  if (isRetry) {
+    const chk = await consume(user, purpose, { photo: images.length > 0, retry: true });
+    if (!chk.ok) return NextResponse.json({ code: chk.code, message: chk.message }, { status: 402 });
+  } else {
+    charged = await consume(user, purpose, { photo: images.length > 0 });
     if (!charged.ok) return NextResponse.json({ code: charged.code, message: charged.message }, { status: 402 });
   }
 

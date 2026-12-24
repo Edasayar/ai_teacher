@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { currentUser } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { PLANS, type PlanId } from "@/lib/config";
+import { getPlan } from "@/lib/plans";
 import { back, baseUrl, clientIp, sameOrigin } from "@/lib/http";
 import { initCheckout, iyzicoConfigured } from "@/lib/iyzico";
 
@@ -10,10 +10,10 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return new Response("Geçersiz istek.", { status: 403 });
   const user = await currentUser();
   const f = await req.formData();
-  const planId = String(f.get("plan") || "") as PlanId;
+  const planId = String(f.get("plan") || "");
   if (!user) return back(req, "/giris", { next: `/odeme/${planId}` });
-  const plan = PLANS[planId];
-  if (!plan) return back(req, "/paketler");
+  const plan = await getPlan(planId);
+  if (!plan || !plan.active) return back(req, "/paketler");
 
   const name = String(f.get("name") || "").trim(), surname = String(f.get("surname") || "").trim();
   const gsm = String(f.get("gsm") || "").replace(/[^\d+]/g, "");

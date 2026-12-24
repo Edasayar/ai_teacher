@@ -30,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="act">
               {user ? (
                 <>
+                  {user.isAdmin && <Link className="btn ghost" href="/yonetim/paketler">Yönetim</Link>}
                   <Link className="btn ghost" href="/hesap">Hesabım</Link>
                   <a className="btn red" href="/uygulama">Uygulamayı aç</a>
                 </>

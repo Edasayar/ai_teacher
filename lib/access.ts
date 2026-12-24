@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { q } from "./db";
-import { PLANS, PLAN_DAYS, TRIAL_QUESTIONS, ASK_PER_DAY, type PlanId } from "./config";
+import { TRIAL_QUESTIONS, ASK_PER_DAY, type PlanId } from "./config";
+import { getPlan, type Caps } from "./plans";
 import type { User } from "./auth";
 
 // Günler Türkiye saatine göre sayılır (gece 00:00'da hak yenilenir).
@@ -17,7 +18,15 @@ export type Access = {
   remaining: number;
   trialLeft: number;
   topics: boolean;
+  caps: Caps;
 };
+
+const NO_CAPS: Caps = { solve: false, photo: false, interrupt: false, practice: false, topics: false };
+// Ücretsiz deneme Standart paketin yetkileriyle çalışır (konu anlatımı hariç).
+async function trialCaps(): Promise<Caps> {
+  const s = await getPlan("standard");
+  return { ...(s?.caps || NO_CAPS), topics: false };
+}
 
 export async function activePlan(userId: string) {
   const { rows } = await q(
@@ -34,22 +43,47 @@ async function used(userId: string, kind: string) {
 export async function getAccess(user: User): Promise<Access> {
   const sub = await activePlan(user.id);
   const usedToday = await used(user.id, "question");
-  if (sub && PLANS[sub.plan]) {
-    const p = PLANS[sub.plan];
+  const p = sub ? await getPlan(sub.plan) : undefined;
+  if (sub && p) {
     return { plan: p.id, planName: p.name, endsAt: new Date(sub.ends_at).toISOString(), dailyLimit: p.dailyQuestions,
-      usedToday, remaining: Math.max(0, p.dailyQuestions - usedToday), trialLeft: 0, topics: p.topics };
+      usedToday, remaining: Math.max(0, p.dailyQuestions - usedToday), trialLeft: 0, topics: p.caps.topics, caps: p.caps };
   }
   const trialLeft = Math.max(0, TRIAL_QUESTIONS - Number(user.trial_used || 0));
   return { plan: trialLeft > 0 ? "trial" : "none", planName: trialLeft > 0 ? "Ücretsiz deneme" : "Paket yok",
-    endsAt: null, dailyLimit: 0, usedToday, remaining: trialLeft, trialLeft, topics: false };
+    endsAt: null, dailyLimit: 0, usedToday, remaining: trialLeft, trialLeft, topics: false,
+    caps: trialLeft > 0 ? await trialCaps() : NO_CAPS };
 }
 
 export type Purpose = "solve" | "practice" | "topic" | "ask";
 
 /** Bir isteğe izin var mı? Varsa hakkı düşer. Yoksa nedenini döner. */
-export async function consume(user: User, purpose: Purpose): Promise<{ ok: true; access: Access } | { ok: false; code: string; message: string }> {
+const CAP_FOR: Record<Purpose, keyof Caps> = { solve: "solve", practice: "practice", topic: "topics", ask: "interrupt" };
+const CAP_MSG: Record<keyof Caps, string> = {
+  solve: "Soru çözümü paketinde yok.",
+  photo: "Fotoğraflı soru paketinde yok.",
+  interrupt: "Araya girip soru sorma paketinde yok.",
+  practice: "Benzer soru paketinde yok.",
+  topics: "Konu anlatımı paketinde yok.",
+};
+
+const RETRY_PER_DAY = 60;
+
+export async function consume(user: User, purpose: Purpose, opts: { photo?: boolean; retry?: boolean } = {}): Promise<{ ok: true; access: Access } | { ok: false; code: string; message: string }> {
   const a = await getAccess(user);
-  if (purpose === "topic" && !a.topics) return { ok: false, code: "pro_required", message: "Konu anlatımı Pro pakete özel." };
+  if (opts.retry) {
+    // Bozuk cevabın yeniden denenmesi hak düşürmez; ama paket/yetki kontrolü yapılır ve günlük üst sınırı vardır.
+    const todayUse = (await used(user.id, "question")) + (await used(user.id, "trial")) + (await used(user.id, "ask"));
+    const need: keyof Caps = purpose === "solve" && opts.photo ? "photo" : CAP_FOR[purpose];
+    if (todayUse === 0 || !a.caps[need] || (await used(user.id, "retry")) >= RETRY_PER_DAY)
+      return { ok: false, code: "not_in_plan", message: "Bu istek tekrar edilemedi." };
+    await bump(user.id, "retry");
+    return { ok: true, access: a };
+  }
+  if (a.plan !== "none") {
+    // Fotoğraflı soru: görsel varsa "photo" yetkisi gerekir; yazılı soru için "solve".
+    const need: keyof Caps = purpose === "solve" && opts.photo ? "photo" : CAP_FOR[purpose];
+    if (!a.caps[need]) return { ok: false, code: need === "topics" ? "pro_required" : "not_in_plan", message: CAP_MSG[need] };
+  }
 
   if (purpose === "ask") {
     // Araya girme soruları soru hakkından düşmez; yine de paket ya da deneme gerekir.
@@ -85,9 +119,10 @@ export async function refund(user: User, purpose: Purpose, wasTrial: boolean) {
 
 /** Ödeme onaylanınca paketi başlatır; aynı paket hâlâ sürüyorsa süresinin sonuna ekler. */
 export async function grantPlan(userId: string, plan: PlanId, paymentId: string) {
+  const days = (await getPlan(plan))?.days || 30;
   const { rows } = await q("SELECT MAX(ends_at) AS ends FROM subscriptions WHERE user_id = $1 AND plan = $2 AND ends_at > NOW()", [userId, plan]);
   const start = rows[0]?.ends ? new Date(rows[0].ends) : new Date();
-  const end = new Date(start.getTime() + PLAN_DAYS * 864e5);
+  const end = new Date(start.getTime() + days * 864e5);
   await q("INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, payment_id) VALUES ($1, $2, $3, $4, $5, $6)",
     [randomUUID(), userId, plan, start, end, paymentId]);
 }

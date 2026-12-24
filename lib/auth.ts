@@ -7,7 +7,10 @@ const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => 
 export const SESSION_COOKIE = "aio_oturum";
 const SESSION_DAYS = 30;
 
-export type User = { id: string; email: string; name: string; trial_used: number; created_at: string };
+export type User = { id: string; email: string; name: string; trial_used: number; created_at: string; role: string; isAdmin: boolean };
+
+// İlk yönetici: .env.local'daki ADMIN_EMAILS listesindeki e-postalar (virgülle ayrılmış) yönetici sayılır.
+const adminEmails = () => (process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 export async function hashPassword(pw: string) {
   const salt = randomBytes(16);
@@ -44,9 +47,18 @@ export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
   const { rows } = await q(
-    `SELECT u.id, u.email, u.name, u.trial_used, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.email, u.name, u.trial_used, u.created_at, u.role FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > NOW()`, [sha(token)]);
-  return (rows[0] as User) || null;
+  const u = rows[0] as User | undefined;
+  if (!u) return null;
+  u.isAdmin = u.role === "admin" || adminEmails().includes(u.email.toLowerCase());
+  return u;
+}
+
+/** Yönetici değilse null döner (API'lerde ve yönetim sayfalarında kullanılır). */
+export async function currentAdmin(): Promise<User | null> {
+  const u = await currentUser();
+  return u?.isAdmin ? u : null;
 }
 
 export async function createUser(email: string, name: string, password: string, parentConsent: boolean) {

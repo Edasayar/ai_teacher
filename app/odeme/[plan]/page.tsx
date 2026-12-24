@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
-import { PLANS, PLAN_DAYS, type PlanId } from "@/lib/config";
+import { getPlan } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Ödeme · AI Öğretmen" };
@@ -9,8 +9,8 @@ export const metadata = { title: "Ödeme · AI Öğretmen" };
 export default async function Odeme({ params, searchParams }: { params: Promise<{ plan: string }>; searchParams: Promise<Record<string, string>> }) {
   const { plan: id } = await params;
   const sp = await searchParams;
-  const plan = PLANS[id as PlanId];
-  if (!plan) notFound();
+  const plan = await getPlan(id);
+  if (!plan || !plan.active) notFound();
   const u = await currentUser();
   if (!u) redirect(`/kayit?next=/odeme/${plan.id}`);
   const [first, ...rest] = u.name.split(" ");
@@ -40,9 +40,9 @@ export default async function Odeme({ params, searchParams }: { params: Promise<
         </div>
         <aside className="summary">
           <span className="eyebrow">Özet</span>
-          <b style={{ fontSize: 22 }}>{plan.name} · {PLAN_DAYS} gün</b>
+          <b style={{ fontSize: 22 }}>{plan.name} · {plan.days} gün</b>
           <div className="price">{plan.price} TL</div>
-          <span>Günde {plan.dailyQuestions} soru{plan.topics ? " + ünite ünite konu anlatımı" : ""}</span>
+          <span>Günde {plan.dailyQuestions} soru{plan.caps.topics ? " + ünite ünite konu anlatımı" : ""}</span>
           <span style={{ color: "var(--chalk-dim)", fontSize: 15 }}>Otomatik yenilenmez. Süren devam ederken yeniden alırsan, yeni süre mevcut sürenin sonuna eklenir.</span>
         </aside>
       </div>

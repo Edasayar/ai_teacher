@@ -1,15 +1,18 @@
 import Legal, { P } from "../components/Legal";
-import { PLANS, PLAN_DAYS } from "@/lib/config";
+import { getPlan } from "@/lib/plans";
+
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Mesafeli satış sözleşmesi · AI Öğretmen" };
-export default function Page() {
+export default async function Page() {
+  const [ST, PR] = [(await getPlan("standard"))!, (await getPlan("pro"))!];
   return (
     <Legal title="Mesafeli satış sözleşmesi">
       <h2>1. Taraflar</h2>
       <p><b>Satıcı:</b> <P>[Şirket unvanı, adres, telefon, e-posta, MERSİS / vergi no]</P><br /><b>Alıcı:</b> Ödeme sırasında bilgilerini giren üye.</p>
       <h2>2. Konu</h2>
-      <p>Alıcının elektronik ortamda satın aldığı dijital eğitim hizmetine (AI Öğretmen {PLANS.standard.name} veya {PLANS.pro.name} paketi) ilişkin tarafların hak ve yükümlülükleri, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği'ne göre düzenlenir.</p>
+      <p>Alıcının elektronik ortamda satın aldığı dijital eğitim hizmetine (AI Öğretmen {ST.name} veya {PR.name} paketi) ilişkin tarafların hak ve yükümlülükleri, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği'ne göre düzenlenir.</p>
       <h2>3. Hizmet ve bedel</h2>
-      <p>{PLANS.standard.name}: {PLANS.standard.price} TL, {PLAN_DAYS} gün, günde {PLANS.standard.dailyQuestions} soru. {PLANS.pro.name}: {PLANS.pro.price} TL, {PLAN_DAYS} gün, günde {PLANS.pro.dailyQuestions} soru ve konu anlatımları. Fiyatlara KDV dahildir. Paketler otomatik yenilenmez.</p>
+      <p>{ST.name}: {ST.price} TL, {ST.days} gün, günde {ST.dailyQuestions} soru. {PR.name}: {PR.price} TL, {PR.days} gün, günde {PR.dailyQuestions} soru{PR.caps.topics ? " ve konu anlatımları" : ""}. Fiyatlara KDV dahildir. Paketler otomatik yenilenmez.</p>
       <h2>4. İfa</h2>
       <p>Hizmet, ödemenin onaylanmasının ardından anında alıcının hesabında kullanıma açılır.</p>
       <h2>5. Cayma hakkı</h2>

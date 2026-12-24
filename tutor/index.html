@@ -106,7 +106,7 @@ header p{margin:4px 0 0;color:var(--mute)}
   <h2>8. sınıf matematik konuları</h2>
   <p>Bir konu seç; öğretmen tahtada anlatsın, arada sana sorular sorsun. İstediğin an araya girebilirsin.</p>
   <div class="units" id="units"></div>
-  <div class="lock" id="lock" hidden><div><b>Konu anlatımı Pro pakete özel.</b><span>Ünite ünite anlatım, ara sorular ve konu sonunda örnek sorularla çalış.</span><a href="/paketler">Pro'ya geç</a></div></div>
+  <div class="lock" id="lock" hidden><div><b>Konu anlatımı paketinde yok.</b><span>Ünite ünite anlatım, ara sorular ve konu sonunda örnek sorularla çalış.</span><a href="/paketler">Paketleri gör</a></div></div>
 </section>
 <section class="ask-q" id="askq" role="tabpanel" aria-label="Soru">
   <button class="drop" id="drop" type="button" aria-label="Soru fotoğrafı seç">
@@ -441,7 +441,7 @@ async function askClaude(prompt, opts, existingIds, isAsk, prefix, allowPhoto) {
 }
 
 /* ---------------- Durum ---------------- */
-let sample = null, tts = null, dict = null, canImages = false;
+let sample = null, tts = null, dict = null, canImages = false, planCaps = null;
 let image = null;          // { blob, url }
 let lesson = null;         // { question_text, work, answer, steps:[{say, board, aside?, batch?, bridge?, check?}] }
 let current = 0, playing = false, playTok = 0, askN = 0;
@@ -666,6 +666,7 @@ async function runFrom(i) {
 /** Ders bitti: benzer soruyu kendiliğinden açma, düğmeyi öne çıkar. */
 function lessonDone() {
   $("similar").classList.add("primary");
+  if (planCaps?.practice === false) return;
   $("cap").innerHTML = esc(lesson.steps[current].say) + `<span class="you" style="margin-top:6px">${lesson.topic ? "Bu konudan bir soru çözmek istersen “🔁 Benzer soru”ya bas." : "Pekiştirmek istersen “🔁 Benzer soru”ya bas."}</span>`;
 }
 
@@ -916,7 +917,7 @@ function showErr(e) {
     : (e && e.message) || String(e);
   $("status").className = "status err";
   $("status").textContent = msg;
-  if (["no_plan", "quota", "pro_required"].includes(code)) {
+  if (["no_plan", "quota", "pro_required", "not_in_plan"].includes(code)) {
     const a = document.createElement("a"); a.href = "/paketler"; a.textContent = code === "quota" ? "Paketleri gör" : "Paket seç";
     $("status").appendChild(a);
   }
@@ -973,12 +974,20 @@ function renderAcct(a) {
   $("acct").hidden = false;
   topicsLocked = !a.topics;
   $("lock").hidden = !topicsLocked;
+  planCaps = a.caps || null;
+  $("similar").hidden = planCaps?.practice === false;
+  applyPhotoCap();
+}
+function applyPhotoCap() {
+  if (planCaps?.photo !== false) return;
+  canImages = false;
+  $("dropHint").innerHTML = "Fotoğraflı soru<br>paketinde yok";
 }
 
 /* ---------------- Görsel ---------------- */
 async function pickImage(file) {
   if (!file || !file.type.startsWith("image/")) return;
-  if (!canImages) { showErr(new Error("Bu görünümde görsel gönderilemiyor; soruyu yazarak dene.")); return; }
+  if (!canImages) { showErr(new Error(planCaps?.photo === false ? "Fotoğraflı soru paketinde yok; soruyu yazarak dene." : "Bu görünümde görsel gönderilemiyor; soruyu yazarak dene.")); return; }
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
     const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
@@ -1071,6 +1080,7 @@ $("mic").addEventListener("click", () => {
   }
   try { canImages = !!(await sample.limits()).images; } catch { canImages = false; }
   if (!canImages) $("dropHint").innerHTML = "Görsel bu görünümde<br>desteklenmiyor";
+  applyPhotoCap();
   if (!tts) $("voice").value = "browser";
   if (dict) {
     $("mic").hidden = false;

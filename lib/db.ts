@@ -49,6 +49,20 @@ CREATE TABLE IF NOT EXISTS usage (
   count   INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day, kind)
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student';   -- student | admin
+CREATE TABLE IF NOT EXISTS plans (
+  id              TEXT PRIMARY KEY,          -- standard | pro
+  name            TEXT NOT NULL,
+  price           NUMERIC(10,2) NOT NULL,
+  days            INTEGER NOT NULL,
+  daily_questions INTEGER NOT NULL,
+  badge           TEXT NOT NULL DEFAULT '',
+  caps            JSONB NOT NULL DEFAULT '{}',
+  features        JSONB NOT NULL DEFAULT '[]',
+  active          BOOLEAN NOT NULL DEFAULT TRUE,
+  sort            INTEGER NOT NULL DEFAULT 0,
+  updated_at      TIMESTAMPTZ
+);
 `;
 
 let dbPromise: Promise<Db> | null = null;
