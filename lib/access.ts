@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import { q } from "./db";
+import { PLANS, PLAN_DAYS, TRIAL_QUESTIONS, ASK_PER_DAY, type PlanId } from "./config";
+import type { User } from "./auth";
+
+// Günler Türkiye saatine göre sayılır (gece 00:00'da hak yenilenir).
+export function todayTR() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+}
+
+export type Access = {
+  plan: PlanId | "trial" | "none";
+  planName: string;
+  endsAt: string | null;
+  dailyLimit: number;
+  usedToday: number;
+  remaining: number;
+  trialLeft: number;
+  topics: boolean;
+};
+
+export async function activePlan(userId: string) {
+  const { rows } = await q(
+    `SELECT plan, ends_at FROM subscriptions WHERE user_id = $1 AND starts_at <= NOW() AND ends_at > NOW()
+     ORDER BY CASE plan WHEN 'pro' THEN 0 ELSE 1 END, ends_at DESC LIMIT 1`, [userId]);
+  return rows[0] as { plan: PlanId; ends_at: string } | undefined;
+}
+
+async function used(userId: string, kind: string) {
+  const { rows } = await q("SELECT count FROM usage WHERE user_id = $1 AND day = $2 AND kind = $3", [userId, todayTR(), kind]);
+  return Number(rows[0]?.count || 0);
+}
+
+export async function getAccess(user: User): Promise<Access> {
+  const sub = await activePlan(user.id);
+  const usedToday = await used(user.id, "question");
+  if (sub && PLANS[sub.plan]) {
+    const p = PLANS[sub.plan];
+    return { plan: p.id, planName: p.name, endsAt: new Date(sub.ends_at).toISOString(), dailyLimit: p.dailyQuestions,
+      usedToday, remaining: Math.max(0, p.dailyQuestions - usedToday), trialLeft: 0, topics: p.topics };
+  }
+  const trialLeft = Math.max(0, TRIAL_QUESTIONS - Number(user.trial_used || 0));
+  return { plan: trialLeft > 0 ? "trial" : "none", planName: trialLeft > 0 ? "Ücretsiz deneme" : "Paket yok",
+    endsAt: null, dailyLimit: 0, usedToday, remaining: trialLeft, trialLeft, topics: false };
+}
+
+export type Purpose = "solve" | "practice" | "topic" | "ask";
+
+/** Bir isteğe izin var mı? Varsa hakkı düşer. Yoksa nedenini döner. */
+export async function consume(user: User, purpose: Purpose): Promise<{ ok: true; access: Access } | { ok: false; code: string; message: string }> {
+  const a = await getAccess(user);
+  if (purpose === "topic" && !a.topics) return { ok: false, code: "pro_required", message: "Konu anlatımı Pro pakete özel." };
+
+  if (purpose === "ask") {
+    // Araya girme soruları soru hakkından düşmez; yine de paket ya da deneme gerekir.
+    if (a.plan === "none") return { ok: false, code: "no_plan", message: "Devam etmek için bir paket seç." };
+    if ((await used(user.id, "ask")) >= ASK_PER_DAY) return { ok: false, code: "rate_limited", message: "Bugünlük soru sınırına ulaştın." };
+    await bump(user.id, "ask");
+    return { ok: true, access: a };
+  }
+
+  if (a.plan === "trial") {
+    const { rows } = await q("UPDATE users SET trial_used = trial_used + 1 WHERE id = $1 AND trial_used < $2 RETURNING trial_used", [user.id, TRIAL_QUESTIONS]);
+    if (!rows.length) return { ok: false, code: "no_plan", message: "Ücretsiz deneme hakkın bitti. Devam etmek için bir paket seç." };
+    await bump(user.id, "trial");   // deneme soruları paketin günlük hakkından sayılmaz
+    return { ok: true, access: { ...a, trialLeft: a.trialLeft - 1, remaining: a.remaining - 1 } };
+  }
+  if (a.plan === "none") return { ok: false, code: "no_plan", message: "Devam etmek için bir paket seç." };
+  if (a.remaining <= 0) return { ok: false, code: "quota", message: `Bugünkü ${a.dailyLimit} soru hakkını kullandın. Hakların gece yarısı yenilenir.` };
+  await bump(user.id, "question");
+  return { ok: true, access: { ...a, usedToday: a.usedToday + 1, remaining: a.remaining - 1 } };
+}
+
+async function bump(userId: string, kind: string) {
+  await q(`INSERT INTO usage (user_id, day, kind, count) VALUES ($1, $2, $3, 1)
+           ON CONFLICT (user_id, day, kind) DO UPDATE SET count = usage.count + 1`, [userId, todayTR(), kind]);
+}
+
+/** Hata olursa (yapay zekâ cevap veremezse) düşülen hakkı geri ver. */
+export async function refund(user: User, purpose: Purpose, wasTrial: boolean) {
+  const kind = purpose === "ask" ? "ask" : wasTrial ? "trial" : "question";
+  await q("UPDATE usage SET count = GREATEST(0, count - 1) WHERE user_id = $1 AND day = $2 AND kind = $3", [user.id, todayTR(), kind]);
+  if (wasTrial && kind === "trial") await q("UPDATE users SET trial_used = GREATEST(0, trial_used - 1) WHERE id = $1", [user.id]);
+}
+
+/** Ödeme onaylanınca paketi başlatır; aynı paket hâlâ sürüyorsa süresinin sonuna ekler. */
+export async function grantPlan(userId: string, plan: PlanId, paymentId: string) {
+  const { rows } = await q("SELECT MAX(ends_at) AS ends FROM subscriptions WHERE user_id = $1 AND plan = $2 AND ends_at > NOW()", [userId, plan]);
+  const start = rows[0]?.ends ? new Date(rows[0].ends) : new Date();
+  const end = new Date(start.getTime() + PLAN_DAYS * 864e5);
+  await q("INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, payment_id) VALUES ($1, $2, $3, $4, $5, $6)",
+    [randomUUID(), userId, plan, start, end, paymentId]);
+}

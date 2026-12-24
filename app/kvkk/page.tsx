@@ -1,0 +1,19 @@
+import Legal, { P } from "../components/Legal";
+export const metadata = { title: "KVKK aydınlatma metni · AI Öğretmen" };
+export default function Page() {
+  return (
+    <Legal title="KVKK aydınlatma metni">
+      <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu <P>[Şirket unvanı, adres, MERSİS no]</P> olarak kişisel verilerinizi aşağıda açıklanan amaçlarla işliyoruz.</p>
+      <h2>İşlenen veriler</h2>
+      <p>Kimlik ve iletişim (ad soyad, e-posta, telefon), fatura bilgileri, hesap ve kullanım bilgileri (paket, günlük kullanım), uygulamaya gönderdiğiniz soru metinleri ve görselleri. Sesli sorularınız tarayıcınızda yazıya çevrilir; ses kaydı sunucularımızda saklanmaz.</p>
+      <h2>Amaçlar ve hukuki sebepler</h2>
+      <p>Üyelik sözleşmesinin kurulması ve ifası, ödeme ve faturalandırma, hizmetin sunulması ve güvenliği, yasal yükümlülüklerin yerine getirilmesi. <P>[Hukuki sebepleri KVKK m.5 kapsamında ayrıntılandırın.]</P></p>
+      <h2>Aktarım</h2>
+      <p>Ödemeler için iyzico'ya; soruların çözümü için yapay zekâ hizmet sağlayıcısına (Anthropic); <P>[ses hizmeti kullanılıyorsa sağlayıcı adı]</P>; barındırma hizmeti sağlayıcısına. Yurt dışına aktarım için <P>[KVKK m.9 kapsamındaki dayanak]</P>.</p>
+      <h2>18 yaşından küçük kullanıcılar</h2>
+      <p>18 yaşından küçük kullanıcılar hizmeti veli veya vasilerinin onayıyla kullanır.</p>
+      <h2>Haklarınız</h2>
+      <p>KVKK m.11 kapsamındaki haklarınız için <P>[başvuru e-posta adresi]</P> adresine başvurabilirsiniz.</p>
+    </Legal>
+  );
+}

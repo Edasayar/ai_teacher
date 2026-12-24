@@ -1,0 +1,8 @@
+// Basit tebeşir çizgisi ikonlar
+const s = { fill: "none", stroke: "#1f3d31", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+export const IconCamera = () => (<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="12" width="34" height="24" rx="5" {...s} /><path d="M15 12l3-5h8l3 5" {...s} /><circle cx="22" cy="24" r="6.5" {...s} /></svg>);
+export const IconBoard = () => (<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="7" width="34" height="24" rx="3" {...s} /><path d="M11 15h10M11 21h16M14 31l-3 7M30 31l3 7" {...s} /><path d="M29 13l4 4" {...s} stroke="#c8371e" /></svg>);
+export const IconHand = () => (<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M15 23V10a2.5 2.5 0 015 0v10M20 19V8a2.5 2.5 0 015 0v11M25 19v-8a2.5 2.5 0 015 0v12c0 8-4 13-11 13-5 0-8-3-10-7l-3-6a2.5 2.5 0 014-2l3 4" {...s} /></svg>);
+export const IconCheck = () => (<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="9" width="15" height="12" rx="3" {...s} /><rect x="24" y="9" width="15" height="12" rx="3" {...s} stroke="#2f8a4e" /><path d="M28 15l2.5 2.5L35 12.5" {...s} stroke="#2f8a4e" /><path d="M9 30h26M9 36h18" {...s} /></svg>);
+export const IconRepeat = () => (<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 20a14 14 0 0124-8l3 3M36 24a14 14 0 01-24 8l-3-3" {...s} /><path d="M35 8v7h-7M9 36v-7h7" {...s} /></svg>);
+export const IconBook = () => (<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M6 10c6-2 11-1 16 3 5-4 10-5 16-3v24c-6-2-11-1-16 3-5-4-10-5-16-3z" {...s} /><path d="M22 13v24" {...s} /><path d="M11 17h6M11 22h6M27 17h6" {...s} stroke="#c8371e" /></svg>);

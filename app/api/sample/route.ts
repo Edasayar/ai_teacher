@@ -1,0 +1,90 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { NextResponse } from "next/server";
+import { limited } from "@/lib/ratelimit";
+import { currentUser } from "@/lib/auth";
+import { consume, refund, type Purpose } from "@/lib/access";
+
+export const runtime = "nodejs";
+export const maxDuration = 120;
+
+const client = new Anthropic(); // ANTHROPIC_API_KEY ortam değişkeninden okunur
+
+// Sayfadaki "modelTier" değerlerinin hangi modele gideceği (.env.local ile değiştirilebilir)
+const MODELS: Record<string, string> = {
+  quick: process.env.MODEL_QUICK || "claude-haiku-5-5",
+  default: process.env.MODEL_DEFAULT || "claude-sonnet-5-5",
+  complex: process.env.MODEL_COMPLEX || "claude-opus-5-5",
+};
+const MEDIA = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+
+type Msg = { role: "user" | "assistant"; content: string };
+
+export async function POST(req: Request) {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return NextResponse.json({ code: "not_granted", message: "ANTHROPIC_API_KEY tanımlı değil." }, { status: 500 });
+  }
+  if (limited(req, "sample", Number(process.env.RATE_LIMIT_PER_10MIN || 60), 10 * 60_000)) {
+    return NextResponse.json({ code: "rate_limited", message: "Çok fazla istek." }, { status: 429 });
+  }
+
+  // Üyelik ve paket kontrolü: hak sunucuda düşülür, tarayıcıya güvenilmez.
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ code: "login_required", message: "Devam etmek için giriş yap." }, { status: 401 });
+
+  const body = await req.json().catch(() => null);
+  const purpose: Purpose = ["solve", "practice", "topic", "ask"].includes(body?.purpose) ? body.purpose : "solve";
+  // Aynı sorunun düzeltme denemesi (retry) yeni bir soru sayılmaz
+  const isRetry = body?.retry === true;
+  const input: unknown = body?.input;
+  const tier = typeof body?.modelTier === "string" && body.modelTier in MODELS ? body.modelTier : "default";
+  const images: { media_type: string; data: string }[] = Array.isArray(body?.images) ? body.images : [];
+
+  // Sayfa ya düz metin ya da [{role, content}] dizisi gönderir.
+  let messages: Msg[];
+  if (typeof input === "string") messages = [{ role: "user", content: input }];
+  else if (Array.isArray(input) && input.every((m) => m && typeof m.content === "string" && (m.role === "user" || m.role === "assistant")))
+    messages = input as Msg[];
+  else return NextResponse.json({ code: "bad_request", message: "Geçersiz istek." }, { status: 400 });
+
+  if (messages.length === 0 || messages[messages.length - 1].role !== "user" || JSON.stringify(messages).length > 400_000) {
+    return NextResponse.json({ code: "bad_request", message: "Geçersiz istek." }, { status: 400 });
+  }
+  if (images.length > 4 || images.some((im) => !MEDIA.has(im?.media_type) || typeof im?.data !== "string" || im.data.length > 7_000_000)) {
+    return NextResponse.json({ code: "bad_request", message: "Görsel okunamadı." }, { status: 400 });
+  }
+
+  // Görseller son kullanıcı mesajına eklenir.
+  const params: Anthropic.MessageParam[] = messages.map((m, i) =>
+    i === messages.length - 1 && images.length
+      ? {
+          role: "user",
+          content: [
+            ...images.map((im) => ({
+              type: "image" as const,
+              source: { type: "base64" as const, media_type: im.media_type as "image/jpeg", data: im.data },
+            })),
+            { type: "text" as const, text: m.content },
+          ],
+        }
+      : { role: m.role, content: m.content },
+  );
+
+  let charged: Awaited<ReturnType<typeof consume>> | null = null;
+  if (!isRetry) {
+    charged = await consume(user, purpose);
+    if (!charged.ok) return NextResponse.json({ code: charged.code, message: charged.message }, { status: 402 });
+  }
+
+  try {
+    const msg = await client.messages.create({ model: MODELS[tier], max_tokens: 8000, messages: params });
+    const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    return NextResponse.json({ text, truncated: msg.stop_reason === "max_tokens",
+      access: charged && charged.ok ? charged.access : undefined });
+  } catch (e) {
+    if (charged && charged.ok) await refund(user, purpose, charged.access.plan === "trial").catch(() => {});
+    const status = e instanceof Anthropic.APIError ? e.status : 500;
+    if (status === 429) return NextResponse.json({ code: "rate_limited", message: "Yapay zekâ servisi yoğun." }, { status: 429 });
+    console.error("Anthropic hatası:", e);
+    return NextResponse.json({ code: "error", message: "Yapay zekâ isteği başarısız oldu." }, { status: 502 });
+  }
+}
