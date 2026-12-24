@@ -1,0 +1,25 @@
+# Geliştirme veritabanı: docker compose up -d
+# Bağlantı: postgres://aiogretmen:aiogretmen@localhost:5433/aiogretmen
+# (5432 başka bir Postgres tarafından kullanılıyor olabilir diye 5433 seçildi.)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: aiogretmen-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aiogretmen
+      POSTGRES_PASSWORD: aiogretmen
+      POSTGRES_DB: aiogretmen
+      TZ: Europe/Istanbul
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - aiogretmen-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiogretmen -d aiogretmen"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  aiogretmen-pgdata:

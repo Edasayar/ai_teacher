@@ -40,7 +40,9 @@ Panelde Standart ya da Pro'yu seçip şunları düzenlersin: paket adı, fiyat, 
 2. `.env.local.example` dosyasını `.env.local` olarak kopyala ve en az `ANTHROPIC_API_KEY` satırını doldur.
 3. `baslat.bat` dosyasına çift tıkla (ya da `npm install` → `npm run build` → `npm start`).
 
-**Veritabanı:** `DATABASE_URL` boşsa kurulum gerektirmeyen yerel bir veritabanı (`.data` klasörü) kullanılır, denemek için yeterli. Yayında Neon ya da Supabase gibi bir Postgres adresi gir; tablolar ilk açılışta kendiliğinden oluşur.
+**Veritabanı (PostgreSQL, Docker ile):** Bilgisayarında Docker Desktop açıkken `.env.local` içinde `DATABASE_URL=postgres://aiogretmen:aiogretmen@localhost:5433/aiogretmen` satırı varsa `baslat.bat` veritabanını kendisi başlatır (`docker compose up -d`). Elle yönetmek için: `docker compose up -d` (başlat), `docker compose stop` (durdur), `docker compose down -v` (veritabanını tamamen sil). Veriler `aiogretmen-pgdata` adlı Docker biriminde kalıcı durur. Tablolar uygulama ilk açıldığında kendiliğinden oluşur. pgAdmin, DBeaver gibi bir araçla bağlanmak için: sunucu `localhost`, port `5433`, kullanıcı/şifre/veritabanı `aiogretmen`.
+
+`DATABASE_URL` boş bırakılırsa Docker'sız, dosya tabanlı yerel veritabanı (`.data` klasörü) kullanılır. Yayında Neon ya da Supabase gibi bir Postgres adresi girilir.
 
 **Ödemeyi iyzico'suz denemek:** `.env.local` içinde `PAYMENT_DEMO=1` iken ödeme sayfası gerçek tahsilat yapmadan "Ödemeyi onayla (demo)" düğmesi gösterir. **Yayında `PAYMENT_DEMO=0` olmalı.**
 

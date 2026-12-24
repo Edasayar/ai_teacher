@@ -9,6 +9,11 @@ if not exist .env.local (
   pause
   exit /b 0
 )
+findstr /b /c:"DATABASE_URL=postgres://aiogretmen:aiogretmen@localhost:5433" .env.local >nul && (
+  where docker >nul 2>nul || (echo Docker bulunamadi. Docker Desktop'i kurup acin ya da .env.local'da DATABASE_URL satirini bosaltin. & pause & exit /b 1)
+  echo Veritabani baslatiliyor - Docker...
+  docker compose up -d --wait || (echo Veritabani baslatilamadi. Docker Desktop acik mi? & pause & exit /b 1)
+)
 if not exist node_modules (
   echo Paketler kuruluyor, ilk seferde birkac dakika surebilir...
   call npm install || (echo Kurulum basarisiz. & pause & exit /b 1)
