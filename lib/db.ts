@@ -79,6 +79,8 @@ async function open(): Promise<Db> {
   }
   const { PGlite } = await import("@electric-sql/pglite");
   const dir = process.env.PGLITE_DIR || "./.data/pglite";
+  // PGlite üst klasörü kendisi oluşturamıyor; ilk çalıştırmada .data klasörünü biz açıyoruz.
+  if (dir !== ":memory:") (await import("node:fs")).mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir === ":memory:" ? undefined : dir);
   await pg.exec(SCHEMA);
   return { query: (sql, params) => pg.query(sql, params as any[]) as Promise<{ rows: Row[] }> };
@@ -86,7 +88,8 @@ async function open(): Promise<Db> {
 
 export function db(): Promise<Db> {
   const g = globalThis as unknown as { __aiDb?: Promise<Db> };
-  if (!g.__aiDb) g.__aiDb = open();
+  // Açılış başarısız olursa bir sonraki istekte yeniden denensin (hata kalıcı olarak önbelleğe alınmasın).
+  if (!g.__aiDb) g.__aiDb = open().catch((e) => { g.__aiDb = undefined; console.error("Veritabanı açılamadı:", e); throw e; });
   dbPromise = g.__aiDb;
   return dbPromise;
 }
