@@ -38,6 +38,10 @@ Her konunun yanında hazır ders durumu yazar (Hazır ders yok / Taslak / Yayın
 
 Yayındaki dersi öğrenci açtığında kayıtlı ders oynatılır: yapay zekâ çağrılmaz ve hakkından düşmez. Ders sırasında araya girip sorduğu sorular yine canlı cevaplanır. Hazır dersi olmayan konular eskisi gibi canlı (yapay zekâyla) anlatılır ve bir hak sayılır.
 
+### Profilim (`/profil`)
+
+Öğrencinin tek sayfalık paneli: ad, sınıf ve hedef sınav; bu hafta kalan hak, haftanın dersleri, seri ve toplam çalışma; son 8 haftanın soru grafiği; paket ve yetkiler özeti; bilgileri ve şifreyi değiştirme, ödeme geçmişi. Sınıf ve hedef yapay zekâya kısa bir not olarak gider (anlatım seviyeye göre ayarlanır; hazır derslere eklenmez); uygulamada konu anlatımları hedef sınavla açılır. Eski `/hesap` adresi buraya yönlendirir.
+
 ### Haftalık soru hakkı ve ders programı
 
 - **Haftalık hak:** Soru hakkı haftalıktır (pazartesi 00:00, Türkiye saati). Öğrenci istediği gün kullanır. Başlangıç: Standart 40, Pro 80 soru/hafta (yönetim panelinden değişir).

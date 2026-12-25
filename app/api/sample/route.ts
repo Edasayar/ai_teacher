@@ -4,6 +4,7 @@ import { limited } from "@/lib/ratelimit";
 import { currentUser } from "@/lib/auth";
 import { consume, getAccess, refund, type Purpose } from "@/lib/access";
 import { checkTopic, getTopic, promptMatches } from "@/lib/units";
+import { levelNote } from "@/lib/profile";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -97,7 +98,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const msg = await client.messages.create({ model: MODELS[tier], max_tokens: 8000, messages: params });
+    // Hazır ders herkes için hazırlanır; diğer isteklerde öğrencinin sınıfı/hedefi kısa bir not olarak eklenir.
+    const note = preparing ? null : await levelNote(user.id).catch(() => null);
+    const msg = await client.messages.create({ model: MODELS[tier], max_tokens: 8000, messages: params, ...(note ? { system: note } : {}) });
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     return NextResponse.json({ text, truncated: msg.stop_reason === "max_tokens",
       access: charged && charged.ok ? charged.access : undefined });

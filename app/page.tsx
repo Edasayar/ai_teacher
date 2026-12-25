@@ -32,8 +32,8 @@ export default function Home() {
             <h1>Takıldığın soruyu <u>tahtada, sesli ve adım adım</u> anlatan öğretmen</h1>
             <p className="lead">Sorunun fotoğrafını çek. Öğretmen çözümü tahtaya yazarak anlatsın, sana arada sorular sorsun. Anlamadığın yerde durdur, sor; anlayana kadar başka yoldan anlatır.</p>
             <div className="cta">
-              <Link className="btn red" href="/kayit">{TRIAL_QUESTIONS > 0 ? `${TRIAL_QUESTIONS} soruyu ücretsiz dene` : "Hemen başla"}</Link>
-              <Link className="btn ghost" href="/paketler">Paketleri gör</Link>
+              <Link className="btn red lg" href="/kayit">{TRIAL_QUESTIONS > 0 ? `${TRIAL_QUESTIONS} soruyu ücretsiz dene` : "Hemen başla"}</Link>
+              <Link className="btn ghost lg" href="/paketler">Paketleri gör</Link>
             </div>
             <small>Kart bilgisi gerekmeden dene. Paketler otomatik yenilenmez.</small>
           </div>
@@ -127,7 +127,7 @@ export default function Home() {
         <div className="wrap">
           <h2>Bir sonraki soruyu tahtada çözelim</h2>
           <p>Üye ol, {TRIAL_QUESTIONS > 0 ? `${TRIAL_QUESTIONS} soruyu ücretsiz dene` : "hemen başla"}.</p>
-          <Link className="btn red" href="/kayit">Ücretsiz üye ol</Link>
+          <Link className="btn red lg" href="/kayit">Ücretsiz üye ol</Link>
         </div>
       </section>
     </>

@@ -4,6 +4,7 @@ import { getAccess } from "@/lib/access";
 import { getPlans } from "@/lib/plans";
 import { unitsFor } from "@/lib/units";
 import { weekReport } from "@/lib/schedule";
+import { getProfile } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
 
@@ -17,5 +18,6 @@ export async function GET() {
   const planNames = Object.fromEntries(plans.map((p) => [p.id, p.name]));
   const r = await weekReport(u.id);
   const lesson = r ? { today: r.today, done: r.done, total: r.total, missed: r.missed, streak: r.streak } : null;
-  return NextResponse.json({ loggedIn: true, name: u.name, isAdmin: u.isAdmin, ...a, units, planNames, lesson });
+  const prof = await getProfile(u.id);
+  return NextResponse.json({ loggedIn: true, name: u.name, grade: prof?.grade || null, goal: prof?.goal || null, isAdmin: u.isAdmin, ...a, units, planNames, lesson });
 }

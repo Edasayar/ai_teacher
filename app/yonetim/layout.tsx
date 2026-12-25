@@ -9,7 +9,7 @@ export const metadata = { title: "Yönetim · AI Öğretmen", robots: { index: f
 export default async function YonetimLayout({ children }: { children: React.ReactNode }) {
   const u = await currentUser();
   if (!u) redirect("/giris?next=/yonetim/paketler");
-  if (!u.isAdmin) redirect("/hesap");
+  if (!u.isAdmin) redirect("/profil");
   return (
     <div className="page admin"><div className="wrap">
       <div className="admin-head">

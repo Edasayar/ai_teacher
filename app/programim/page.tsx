@@ -84,7 +84,7 @@ export default async function Programim() {
         <ScheduleEditor initial={s?.slots || null} maxDays={maxDays} canChange={canChange} why={why} />
       </section>
 
-      <p className="pg-more"><Link href="/yetkilerim">Yetkilerim</Link> · <Link href="/hesap">Hesabım</Link></p>
+      <p className="pg-more"><Link href="/yetkilerim">Yetkilerim</Link> · <Link href="/profil">Profilim</Link></p>
     </div></div>
   );
 }

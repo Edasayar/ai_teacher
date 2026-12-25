@@ -1154,7 +1154,7 @@ function renderAcct(a) {
   const streak = L && L.streak > 0 ? `<span class="ls streak">🔥 ${L.streak} hafta</span>` : "";
   $("acct").innerHTML = `<span>Merhaba ${esc(a.name)}</span><span>${esc(a.planName)}</span><span>${left}</span>${lessonTxt}${streak}<span class="sp"></span>
     ${a.plan !== "pro" ? `<a href="/paketler">${a.plan === "standard" ? "Pro'ya geç" : "Paket seç"}</a>` : ""}
-    <a href="/programim">Programım</a><a href="/yetkilerim">Yetkilerim</a><a href="/hesap">Hesabım</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
+    <a href="/programim">Programım</a><a href="/yetkilerim">Yetkilerim</a><a href="/profil">Profilim</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
   $("acct").hidden = false;
   topicsLocked = !a.topics;
   $("lock").hidden = !topicsLocked;
@@ -1162,7 +1162,8 @@ function renderAcct(a) {
   $("similar").hidden = planCaps?.practice === false;
   initPrep(a);
   if (Array.isArray(a.units)) {
-    catalog = a.units; planNames = a.planNames || {}; renderUnits(); pickTopicFromUrl();
+    catalog = a.units; planNames = a.planNames || {};
+    if (!store.get("aio-exam") && ["LGS", "TYT", "AYT"].includes(a.goal)) examSel = a.goal; renderUnits(); pickTopicFromUrl();
     // Konu anlatımı paketinde açıksa "Pro" etiketi gizlenir.
     const badge = $("tabT").querySelector(".pro"); if (badge) badge.hidden = !topicsLocked;
   }

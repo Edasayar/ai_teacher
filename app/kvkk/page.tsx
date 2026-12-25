@@ -5,7 +5,7 @@ export default function Page() {
     <Legal title="KVKK aydınlatma metni">
       <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu <P>[Şirket unvanı, adres, MERSİS no]</P> olarak kişisel verilerinizi aşağıda açıklanan amaçlarla işliyoruz.</p>
       <h2>İşlenen veriler</h2>
-      <p>Kimlik ve iletişim (ad soyad, e-posta, telefon), fatura bilgileri, hesap ve kullanım bilgileri (paket, haftalık kullanım, ders programı ve katılım), uygulamaya gönderdiğiniz soru metinleri ve görselleri. Sesli sorularınız tarayıcınızda yazıya çevrilir; ses kaydı sunucularımızda saklanmaz.</p>
+      <p>Kimlik ve iletişim (ad soyad, e-posta, telefon), profilde belirttiğiniz sınıf ve hedef sınav, fatura bilgileri, hesap ve kullanım bilgileri (paket, haftalık kullanım, ders programı ve katılım), uygulamaya gönderdiğiniz soru metinleri ve görselleri. Sesli sorularınız tarayıcınızda yazıya çevrilir; ses kaydı sunucularımızda saklanmaz.</p>
       <h2>Amaçlar ve hukuki sebepler</h2>
       <p>Üyelik sözleşmesinin kurulması ve ifası, ödeme ve faturalandırma, hizmetin sunulması ve güvenliği, yasal yükümlülüklerin yerine getirilmesi. <P>[Hukuki sebepleri KVKK m.5 kapsamında ayrıntılandırın.]</P></p>
       <h2>Aktarım</h2>
