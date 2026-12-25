@@ -35,7 +35,7 @@ export const PLANS: Record<PlanId, Plan> = {
     topics: true,
     features: [
       "Standart'taki her şey",
-      "Ünite ünite konu anlatımı (8. sınıf matematik)",
+      "Ünite ünite konu anlatımı (LGS ve TYT/AYT)",
       "Konu sonunda örnek sorular",
       "Daha fazla günlük soru hakkı",
     ],

@@ -6,7 +6,7 @@ import { SITE_NAME } from "@/lib/config";
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} · Tahtada anlatan yapay zekâ özel ders öğretmeni`,
-  description: "Sorunun fotoğrafını çek; öğretmen tahtada adım adım, sesli anlatsın. Takıldığın yerde araya gir, anlayana kadar sor. 8. sınıf LGS matematik.",
+  description: "Sorunun fotoğrafını çek; öğretmen tahtada adım adım, sesli anlatsın. Takıldığın yerde araya gir, anlayana kadar sor. LGS, TYT ve AYT'ye hazırlıkta bütün dersler.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -48,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="wrap">
             <div>
               <b style={{ color: "var(--chalk)" }}>{SITE_NAME}</b><br />
-              8. sınıf LGS matematik için yapay zekâ destekli özel ders.<br />
+              LGS, TYT ve AYT'ye hazırlanan öğrenciler için yapay zekâ destekli özel ders.<br />
               Ödemeler iyzico güvencesiyle alınır.
             </div>
             <nav aria-label="Yasal">

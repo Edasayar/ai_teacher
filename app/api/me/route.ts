@@ -14,5 +14,5 @@ export async function GET() {
   const plans = await getPlans();
   const units = await unitsFor(a, Object.fromEntries(plans.map((p) => [p.id, p.caps.topics && p.active])));
   const planNames = Object.fromEntries(plans.map((p) => [p.id, p.name]));
-  return NextResponse.json({ loggedIn: true, name: u.name, ...a, units, planNames });
+  return NextResponse.json({ loggedIn: true, name: u.name, isAdmin: u.isAdmin, ...a, units, planNames });
 }

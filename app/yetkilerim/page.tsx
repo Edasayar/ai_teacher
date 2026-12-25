@@ -22,6 +22,15 @@ export default async function Yetkilerim() {
   const daysLeft = a.endsAt ? Math.max(0, Math.ceil((new Date(a.endsAt).getTime() - Date.now()) / 864e5)) : 0;
   const pct = paid && a.dailyLimit ? Math.round((a.remaining / a.dailyLimit) * 100) : 0;
 
+  // Sınav → ders grupları (kataloğun sırasıyla); ilk açık üniteli grup açık gelir.
+  const groups: { key: string; exam: string; subject: string; units: typeof units }[] = [];
+  for (const x of units) {
+    const key = `${x.exam}|${x.subject}`;
+    let g = groups.find((y) => y.key === key);
+    if (!g) groups.push(g = { key, exam: x.exam, subject: x.subject, units: [] });
+    g.units.push(x);
+  }
+  const firstOpen = Math.max(0, groups.findIndex((g) => g.units.some((x) => !x.locked)));
   const openUnits = units.filter((x) => !x.locked);
   const openTopics = openUnits.reduce((n, x) => n + x.topics.length, 0);
   const allTopics = units.reduce((n, x) => n + x.topics.length, 0);
@@ -45,7 +54,7 @@ export default async function Yetkilerim() {
           <div className="yk-quota">
             <div className="lbl"><span>Bugün kalan soru hakkı</span><b>{a.remaining} / {a.dailyLimit}</b></div>
             <div className="bar" role="progressbar" aria-label="Bugün kalan soru hakkı" aria-valuemin={0} aria-valuemax={a.dailyLimit} aria-valuenow={a.remaining}><i style={{ width: `${pct}%` }} /></div>
-            <small>Haklar her gece 00:00'da yenilenir. Ders sırasında araya girip sorduğun sorular hakkından düşmez.</small>
+            <small>Haklar her gece 00:00'da yenilenir. Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez.</small>
           </div>
         )}
         <div className="yk-cta">
@@ -81,27 +90,33 @@ export default async function Yetkilerim() {
           <h2 id="yk-units" className="yk-h">Konu anlatımları</h2>
           {units.length > 0 && <span className="yk-count">{openUnits.length} / {units.length} ünite · {openTopics} / {allTopics} konu açık</span>}
         </div>
-        {units.length === 0 ? <p className="sub">Henüz yayında konu anlatımı yok.</p> : (
-          <div className="yk-units">
-            {units.map((x, i) => (
-              <div key={x.id} className={`yk-unit ${x.locked ? "locked" : ""}`}>
-                <div className="hd">
-                  <span className="n">{i + 1}</span>
-                  <div>
-                    <h3>{x.title}</h3>
-                    <small>{x.grade}. sınıf {x.subject} · {x.topics.length} konu</small>
+        {units.length === 0 ? <p className="sub">Henüz yayında konu anlatımı yok.</p> : groups.map((g, gi) => (
+          <details key={g.key} className="yk-grp" open={gi === firstOpen}>
+            <summary>
+              <span className="ex">{g.exam}</span><b>{g.subject}</b>
+              <span className="c">{g.units.filter((x) => !x.locked).length} / {g.units.length} ünite açık</span>
+            </summary>
+            <div className="yk-units">
+              {g.units.map((x, i) => (
+                <div key={x.id} className={`yk-unit ${x.locked ? "locked" : ""}`}>
+                  <div className="hd">
+                    <span className="n">{i + 1}</span>
+                    <div>
+                      <h3>{x.title}</h3>
+                      <small>{x.grade ? `${x.grade}. sınıf · ` : ""}{x.topics.length} konu</small>
+                    </div>
+                    {x.locked && <span className="lock">🔒 {x.openIn.length ? `${x.openIn.map(nameOf).join(" / ")} paketinde` : "Kapalı"}</span>}
                   </div>
-                  {x.locked && <span className="lock">🔒 {x.openIn.length ? `${x.openIn.map(nameOf).join(" / ")} paketinde` : "Kapalı"}</span>}
+                  <ul>
+                    {x.topics.map((t) => (
+                      <li key={t.id}>{x.locked ? <span>{t.title}</span> : <a href={`/uygulama?konu=${t.id}`}>{t.title}</a>}</li>
+                    ))}
+                  </ul>
                 </div>
-                <ul>
-                  {x.topics.map((t) => (
-                    <li key={t.id}>{x.locked ? <span>{t.title}</span> : <a href={`/uygulama?konu=${t.id}`}>{t.title}</a>}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          </details>
+        ))}
       </section>
     </div></div>
   );

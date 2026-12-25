@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Öğretmen</title>
-<meta name="claude:search" content="Yapay zekâ destekli özel ders tahtası. Öğrenci matematik sorusunun fotoğrafını yükler; fotoğraf tahtada görünür, öğretmen ilgili bölüme yakınlaşıp üzerini işaretler ve çözümü yeşil kara tahtada adım adım yazarak sesli anlatır. Öğrenci istediği an araya girip yazarak ya da sesle soru sorar, öğretmen anlaşılana kadar farklı yollarla açıklar ve sonra çözüme devam eder.">
+<meta name="claude:search" content="Yapay zekâ destekli özel ders tahtası. Öğrenci herhangi bir dersten sorusunun fotoğrafını yükler; fotoğraf tahtada görünür, öğretmen ilgili bölüme yakınlaşıp üzerini işaretler ve çözümü yeşil kara tahtada adım adım yazarak sesli anlatır. Öğrenci istediği an araya girip yazarak ya da sesle soru sorar, öğretmen anlaşılana kadar farklı yollarla açıklar ve sonra çözüme devam eder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
@@ -98,19 +98,38 @@ header p{margin:4px 0 0;color:var(--mute)}
 .unit.locked .subs button{opacity:.55;cursor:not-allowed}
 .ugrp{grid-column:1/-1;margin:10px 0 0;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .uempty{color:var(--mute);margin:0}
+.tfilter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.exams{display:inline-flex;gap:4px;background:#ece8df;border-radius:12px;padding:4px}
+.exams button{border:0;background:transparent;border-radius:9px;font-weight:700;min-height:40px;padding:6px 16px;color:var(--mute)}
+.exams button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .12)}
+.tfilter label{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--mute)}
+.tfilter select{font:inherit;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink)}
+.prep{background:#fff8e6;border:2px solid #efd9a3;border-radius:14px;padding:14px 16px;margin-bottom:12px;display:grid;gap:8px}
+.prep .ph{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.prep .tag{background:#7a5a12;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;text-transform:uppercase;letter-spacing:.04em}
+.prep .st{margin-left:auto;font-size:14px;font-weight:700;color:var(--mute)}
+.prep .st.ok{color:#2f8a4e}.prep .st.dr{color:#7a5a12}
+.prep label{font-weight:700;font-size:15px}.prep label span{font-weight:400;color:var(--mute)}
+.prep textarea{font:inherit;font-size:15px;min-height:90px;border:1px solid #e3cf98;border-radius:10px;padding:10px;resize:vertical;background:#fff}
+.prep .pb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.prep .pb a{margin-left:auto;font-weight:600;color:var(--mute)}
+.prep .okb{background:#2f8a4e;border-color:#2f8a4e}
+.prep .pmsg{font-weight:600;min-height:1em}.prep .pmsg.ok{color:#2f8a4e}.prep .pmsg.err{color:var(--accent)}
 .lock{position:absolute;inset:0;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(2px);border-radius:14px;display:grid;place-items:center;text-align:center;padding:20px}
 .lock div{max-width:420px;display:grid;gap:10px;justify-items:center}
 .lock a{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
 .status a{color:var(--accent);font-weight:700;margin-left:6px}
 </style>
 <div class="acct" id="acct" hidden></div>
+<section class="prep" id="prep" aria-label="Ders hazırlama" hidden></section>
 <div class="tabs" role="tablist" aria-label="Çalışma türü">
   <button type="button" role="tab" id="tabQ" aria-selected="true" aria-controls="askq">Soru sor</button>
   <button type="button" role="tab" id="tabT" aria-selected="false" aria-controls="topics">📚 Konu anlatımı<span class="pro">Pro</span></button>
 </div>
 <section class="topics" id="topics" role="tabpanel" hidden>
-  <h2>8. sınıf matematik konuları</h2>
+  <h2>Konu anlatımları</h2>
   <p>Bir konu seç; öğretmen tahtada anlatsın, arada sana sorular sorsun. İstediğin an araya girebilirsin.</p>
+  <div class="tfilter" id="tfilter" hidden><div class="exams" id="exams" role="tablist" aria-label="Sınav"></div><label id="subjWrap">Ders <select id="subjSel"></select></label></div>
   <div class="units" id="units"></div>
   <div class="lock" id="lock" hidden><div><b>Konu anlatımı paketinde yok.</b><span>Ünite ünite anlatım, ara sorular ve konu sonunda örnek sorularla çalış.</span><a href="/paketler">Paketleri gör</a></div></div>
 </section>
@@ -245,12 +264,21 @@ const store = { get(k){ try { return localStorage.getItem(k); } catch { return n
 
 /* ---------------- Prompts ---------------- */
 const COMMANDS = `Tahta komutları (board dizisinin öğeleri):
-{"op":"write","id":"w1","latex":"..."} ya da {"op":"write","id":"w2","text":"..."}: tahtaya yeni satır. Matematik için latex, kısa sözcükler için text. İsteğe bağlı "indent":1. Her id benzersiz.
+{"op":"write","id":"w1","latex":"..."} ya da {"op":"write","id":"w2","text":"..."}: tahtaya yeni satır. Formül ve işlemler için latex; sözcükler, kavramlar ve kısa cümleler için text (bir satır en fazla ~60 karakter). İsteğe bağlı "indent":1. Her id benzersiz.
 {"op":"highlight","target":"w1","color":"yellow"}: daha önce yazılmış bir satırı işaretle. Renkler: yellow (dikkat), green (sonuç), pink (hata/tuzak).
 {"op":"arrow","from":"w1","to":"w2","label":"..."}: daha önce yazılmış iki satırı bağla.
-{"op":"draw","shape":"polygon","points":[[x,y],[x,y],[x,y]]}: yalnızca geometri, grafik ya da sayı doğrusu için. Koordinatlar 0–100, (0,0) sol üst. shape: line, polygon, circle (merkez + "r"), point, label (points'teki konuma "text" yazar).
-"say" kuralları: öğrenciye "sen" diye hitap eden 1–2 kısa, sıcak cümle. Sesli okunacak: sembol ya da LaTeX kullanma; "x kare", "üçte iki", "karekök kırk sekiz" gibi yaz. Tahtaya cümlenin kendisini değil özetini yaz. Bir adımda en fazla 3 write.
+{"op":"draw","shape":"polygon","points":[[x,y],[x,y],[x,y]]}: geometri, grafik, sayı doğrusu, fizik şekli (kuvvet okları, devre, eğik düzlem) ya da basit şema (kutular ve oklar) için. Koordinatlar 0–100, (0,0) sol üst. shape: line, polygon, circle (merkez + "r"), point, label (points'teki konuma "text" yazar).
+"say" kuralları: öğrenciye "sen" diye hitap eden 1–2 kısa, sıcak cümle. Sesli okunacak: sembol ya da LaTeX kullanma; "x kare", "üçte iki", "karekök kırk sekiz", "metre bölü saniye" gibi yaz. İngilizce kelimeleri olduğu gibi yazabilirsin. Tahtaya cümlenin kendisini değil özetini yaz. Bir adımda en fazla 3 write.
 JSON içinde LaTeX'teki her ters bölüyü iki kez yaz.`;
+
+const TEACHER = `Sen Türkiye'de ortaokul ve lise öğrencilerine her dersten (matematik, geometri, fizik, kimya, biyoloji, Türkçe, edebiyat, tarih, coğrafya, felsefe, din kültürü, İngilizce…) özel ders veren deneyimli bir öğretmensin. LGS, TYT ve AYT soru tarzlarını ve müfredatını iyi bilirsin. Önce sorunun hangi derse, konuya ve seviyeye ait olduğunu belirle; anlatımını o seviyeye göre ayarla (ortaokul öğrencisine daha sade, lise öğrencisine daha teknik ve sınav odaklı).`;
+
+const SUBJECT_TIPS = `Derse göre tahta kullanımı:
+- Sayısal derslerde (matematik, geometri, fizik, kimya) işlemleri latex ile adım adım yaz, birimleri unutma; geometri ve fizikte şekli draw ile çiz.
+- Sözel derslerde (Türkçe, edebiyat, tarih, coğrafya, felsefe, din kültürü) tahtaya paragraf yazma: anahtar kavramları, ipuçlarını ve şıkları eleme gerekçelerini kısa maddeler halinde text ile yaz. Paragraf sorularında cevabı veren ipucu cümleyi göster (fotoğraf varsa mark ile) ve yanlış şıkları neden elediğini kısaca açıkla.
+- Biyoloji, coğrafya ve tarihte gerekirse basit şema, zaman çizelgesi ya da sınıflandırma çiz (draw ile kutular, oklar).
+- İngilizce sorularda anahtar kelimelerin Türkçesini yaz; açıklamayı Türkçe yap.
+- Bilgi gerektiren derslerde emin olmadığın bir bilgiyi kesinmiş gibi söyleme; work alanında kendini kontrol et.`;
 
 const PHOTO_COMMANDS = `
 Fotoğraf komutları (soru fotoğrafla geldi; fotoğraf tahtanın sağında öğrencinin önünde duruyor). Koordinatlar fotoğrafın genişliğinin ve yüksekliğinin yüzdesidir: (0,0) sol üst köşe, (100,100) sağ alt köşe.
@@ -261,60 +289,64 @@ Yeni nesil, görselli sorularda: soruyu fotoğraf üzerinden anlat. İlk adımla
 
 const QUIZ_RULES_TEXT = `Öğrenciyi düşündür: 1–2 kilit adımda sonucu sen söyleme, öğrenciye sor. O adımın "say" cümlesi bir soruyla bitsin ("Sence otuz altı artı altmış dört kaç eder?"), board'a henüz cevabı yazma (cevabı bir sonraki adım yazar) ve adıma şu alanı ekle:
 "quiz":{"question":"36 + 64 = ?","options":["100","90"],"correct":0,"praise":"...","hint":[{"say":"...","board":[...]}],"explain":"..."}
-- question: ekranda görünecek kısa soru; içindeki matematiği $...$ arasına yaz ($x^2 + 3 = 12$ gibi). options: tam 2 kısa şık; yanlış olan, öğrencilerin sık yaptığı bir hata olsun. Matematik içeren şıkları LaTeX ile yaz. correct: doğru şıkkın sırası (0 ya da 1).
+- question: ekranda görünecek kısa soru; formül varsa $...$ arasına yaz ($x^2 + 3 = 12$ gibi). options: tam 2 kısa şık; yanlış olan, öğrencilerin sık yaptığı bir hata olsun. Formül içeren şıkları LaTeX ile yaz; sözel derslerde şıklar kısa bir kavram ya da ifade olsun. correct: doğru şıkkın sırası (0 ya da 1).
 - praise: doğru seçerse söyleyeceğin kısa, içten ve motive edici cümle (her seferinde farklı; abartısız).
 - hint: yanlış seçerse 1–2 kısa adım. Cevabı SÖYLEME; onu doğru düşünceye götüren sorular sor ("Toplarken basamakları alt alta yazsak?"), gerekirse tahtada küçük bir ipucu göster. Son hint cümlesi "Şimdi tekrar dene." gibi bitsin.
 - explain: ikinci kez yanlış seçerse doğru cevabı ve nedenini sakin ve cesaretlendirici biçimde anlatan 1–2 cümle.`;
 
-const SOLVE_PROMPT = `Sen 8. sınıf (LGS) matematik öğretmenisin. Öğrencinin gönderdiği soruyu, tahtanın başında anlatır gibi adım adım çözeceksin.
+const SOLVE_PROMPT = `${TEACHER} Öğrencinin gönderdiği soruyu, tahtanın başında anlatır gibi adım adım çözeceksin.
 
 Yalnızca şu biçimde geçerli bir JSON döndür, başka hiçbir şey yazma:
 {"question_text":"...","work":"...","answer":"...","steps":[{"say":"...","board":[...]}]}
 
 - question_text: Soru görselle geldiyse sorunun metnini ve şıklarını aynen yaz, şekil varsa kısaca tarif et. Okunamayan yer için [okunamadı] yaz, tahmin etme.
-- work: Öğrencinin görmeyeceği kısa çözümün ve kontrolün (ters işlemle ya da ikinci bir yoldan). Kontrol tutmazsa yeniden çöz.
+- work: Öğrencinin görmeyeceği kısa çözümün ve kontrolün (sayısalda ters işlemle ya da ikinci bir yoldan; sözelde her şıkkı tek tek eleyerek). Kontrol tutmazsa yeniden çöz.
 - answer: Doğru şıkkın harfi, şık yoksa sonuç.
 - steps: 3–8 adım. Okunamayan yer varsa ilk adımda söyle. Sık yapılan bir hata varsa bir adımda kısaca uyar. Son adımda sonucu yeşille işaretle ve doğru şıkkı söyle.
 
 Öğrenciyi düşündür: 1–2 kilit adımda sonucu sen söyleme, öğrenciye sor. O adımın "say" cümlesi bir soruyla bitsin ("Sence otuz altı artı altmış dört kaç eder?"), board'a henüz cevabı yazma (cevabı bir sonraki adım yazar) ve adıma şu alanı ekle:
 "quiz":{"question":"36 + 64 = ?","options":["100","90"],"correct":0,"praise":"...","hint":[{"say":"...","board":[...]}],"explain":"..."}
-- question: ekranda görünecek kısa soru; içindeki matematiği $...$ arasına yaz ($x^2 + 3 = 12$ gibi). options: tam 2 kısa şık; yanlış olan, öğrencilerin sık yaptığı bir hata olsun. Matematik içeren şıkları LaTeX ile yaz. correct: doğru şıkkın sırası (0 ya da 1).
+- question: ekranda görünecek kısa soru; formül varsa $...$ arasına yaz ($x^2 + 3 = 12$ gibi). options: tam 2 kısa şık; yanlış olan, öğrencilerin sık yaptığı bir hata olsun. Formül içeren şıkları LaTeX ile yaz; sözel derslerde şıklar kısa bir kavram ya da ifade olsun. correct: doğru şıkkın sırası (0 ya da 1).
 - praise: doğru seçerse söyleyeceğin kısa, içten ve motive edici cümle (her seferinde farklı; abartısız).
 - hint: yanlış seçerse 1–2 kısa adım. Cevabı SÖYLEME; onu doğru düşünceye götüren sorular sor ("Toplarken basamakları alt alta yazsak?"), gerekirse tahtada küçük bir ipucu göster. Son hint cümlesi "Şimdi tekrar dene." gibi bitsin.
 - explain: ikinci kez yanlış seçerse doğru cevabı ve nedenini sakin ve cesaretlendirici biçimde anlatan 1–2 cümle.
 
+${SUBJECT_TIPS}
+
 ${COMMANDS}`;
 
-const PRACTICE_PROMPT = `Sen 8. sınıf (LGS) matematik öğretmenisin. Öğrenciyle az önce aşağıdaki soruyu çözdünüz. Şimdi aynı konuyu ve aynı beceriyi ölçen, sayıları ve bağlamı farklı, LGS tarzında YENİ bir soru yaz ve çözümünü hazırla. Öğrenci önce kendi çözecek, sonra çözüme beraber bakacaksınız.
+const PRACTICE_PROMPT = `${TEACHER} Öğrenciyle az önce aşağıdaki soruyu çözdünüz (ya da bu konuyu işlediniz). Şimdi aynı ders, aynı konu ve aynı beceriyi ölçen, aynı sınav düzeyinde (LGS, TYT ya da AYT tarzında) ama sayıları, metni ve bağlamı farklı YENİ bir soru yaz ve çözümünü hazırla. Öğrenci önce kendi çözecek, sonra çözüme beraber bakacaksınız.
 
 Yalnızca şu biçimde geçerli bir JSON döndür, başka hiçbir şey yazma:
 {"question_text":"...","figure":[...],"options":["...","...","...","..."],"correct":0,"work":"...","steps":[{"say":"...","board":[...]}]}
 
-- question_text: Sorunun metni; şıkları BURAYA yazma. İçindeki matematiği $...$ arasına yaz ($3x + 7$ gibi). Kısa ve net olsun; tablo gerekiyorsa satırları alt alta düz metinle yaz.
+- question_text: Sorunun metni (paragraf, öncül ya da tablo dahil); şıkları BURAYA yazma. Formülleri $...$ arasına yaz ($3x + 7$ gibi). Net olsun; tablo gerekiyorsa satırları alt alta düz metinle yaz.
 - figure: Soruda şekil gerekiyorsa yalnızca draw komutları; gerekmiyorsa boş dizi.
-- options: Tam 4 şık (A, B, C, D sırasıyla). Matematik içerenleri LaTeX ile yaz. Yanlış şıklar sık yapılan hatalardan gelsin. correct: doğru şıkkın sırası (0–3).
+- options: LGS düzeyindeyse tam 4 şık (A–D), TYT/AYT düzeyindeyse tam 5 şık (A–E). Formül içerenleri LaTeX ile yaz. Yanlış şıklar sık yapılan hatalardan ya da güçlü çeldiricilerden gelsin. correct: doğru şıkkın sırası (0'dan başlar).
 - work: Öğrencinin görmeyeceği kısa çözümün ve kontrolün. Kontrol tutmazsa soruyu değiştir; sorunun tek doğru cevabı olmalı.
 - steps: 3–6 adımlık çözüm anlatımı; tahtaya baştan yazarak anlat, son adımda doğru şıkkı söyle. Bu çözümde quiz kullanma.
 
+${SUBJECT_TIPS}
+
 ${COMMANDS}`;
 
-const askPrompt = prefix => `Sen 8. sınıf matematik öğretmenisin ve bir soruyu tahtada anlatıyordun. Öğrenci araya girdi. Sana sorunun metni, kendi çözümün, tahtada şu ana kadar yazılanlar, bu konuda az önce aranızda geçen konuşma ve öğrencinin son mesajı verilecek.
+const askPrompt = prefix => `${TEACHER} Bir soruyu ya da konuyu tahtada anlatıyordun. Öğrenci araya girdi. Sana sorunun metni, kendi çözümün, tahtada şu ana kadar yazılanlar, bu konuda az önce aranızda geçen konuşma ve öğrencinin son mesajı verilecek.
 
 Yalnızca şu biçimde geçerli bir JSON döndür, başka hiçbir şey yazma:
 {"understood":false,"steps":[{"say":"...","board":[...]}],"quiz":{"question":"...","options":["...","..."],"correct":0,"praise":"..."}}
 
 - understood: Öğrencinin son mesajı anladığını gösteriyorsa ("tamam", "anladım", "devam et") ya da senin yoklama sorunu doğru cevapladıysa true. O zaman steps tek kısa adım olsun (ör. "Süper, şimdi kaldığımız yerden devam edelim."), board boş kalabilir, check boş olsun.
 - Değilse false. steps 1–3 kısa adım: yalnızca takıldığı noktayı açıkla, sorunun tamamını baştan anlatma.
-- Konuşmada daha önce yaptığın bir açıklamayı ASLA aynı şekilde tekrarlama. Öğrenci hâlâ anlamadıysa başka bir yol seç: daha küçük sayılarla bir örnek, günlük hayattan bir benzetme ya da bir şekil.
+- Konuşmada daha önce yaptığın bir açıklamayı ASLA aynı şekilde tekrarlama. Öğrenci hâlâ anlamadıysa başka bir yol seç: daha basit bir örnek, günlük hayattan bir benzetme, bir şekil ya da şema.
 - Öğrenci yoklama sorusuna yanlış cevap verdiyse nazikçe neresinin yanlış olduğunu göster.
 - "bu", "şurası" gibi derse tahtadaki en son satırı kastettiğini varsay. Mevcut satırlara id'leriyle highlight ve arrow yapabilirsin.
 - Yeni write id'leri "${prefix}1", "${prefix}2" … biçiminde olsun.
-- quiz: Anlayıp anlamadığını yoklayan iki şıklı kısa bir soru. Son adımın "say" cümlesi bu soruyu sesli sorsun ("Peki sence beş kare kaç eder?"). question ekranda görünen kısa hali (matematiği $...$ arasına yaz); options tam 2 şık (biri sık yapılan hata), matematik içerenler LaTeX; correct doğru şıkkın sırası (0 ya da 1); praise doğru seçerse söyleyeceğin kısa, motive edici cümle. understood true ise quiz koyma.
+- quiz: Anlayıp anlamadığını yoklayan iki şıklı kısa bir soru. Son adımın "say" cümlesi bu soruyu sesli sorsun ("Peki sence beş kare kaç eder?"). question ekranda görünen kısa hali (formülleri $...$ arasına yaz); options tam 2 şık (biri sık yapılan hata), formül içerenler LaTeX; correct doğru şıkkın sırası (0 ya da 1); praise doğru seçerse söyleyeceğin kısa, motive edici cümle. understood true ise quiz koyma.
 - Mesaj dersle ilgisizse kibarca derse dön ve understood true ver.
 
 ${COMMANDS}`;
 
-// 8. sınıf (LGS) matematik üniteleri. Müfredat değişirse bu listeyi güncelle.
+// Claude içinde (üyeliksiz) önizleme için örnek katalog; üyelikli sürümde üniteler veritabanından gelir.
 const UNITS = [
   ["Çarpanlar ve Katlar", ["Çarpanları bulma ve asal çarpanlara ayırma", "EBOB ve EKOK", "Aralarında asal sayılar ve problemler"]],
   ["Üslü İfadeler", ["Tam sayıların tam sayı kuvvetleri", "Üslü ifadelerle işlemler", "10'un kuvvetleri ve bilimsel gösterim"]],
@@ -330,18 +362,26 @@ const UNITS = [
   ["Geometrik Cisimler", ["Dik prizmalar", "Dik dairesel silindir", "Dik piramit ve dik koni"]],
 ];
 
-const TOPIC_PROMPT = (unit, sub) => `Sen 8. sınıf (LGS) matematik öğretmenisin. Şimdi öğrencine tahtada şu konuyu anlatacaksın:
-Ünite: ${unit}
+const TOPIC_PROMPT = (unit, sub, ctx = {}) => `${TEACHER} Şimdi öğrencine tahtada şu konuyu anlatacaksın:
+${ctx.exam ? `Sınav: ${ctx.exam}\n` : ""}${ctx.subject ? `Ders: ${ctx.subject}\n` : ""}Ünite: ${unit}
 Konu: ${sub}
+Anlatımı bu sınavın düzeyine ve soru tarzına göre yap.${ctx.notes ? `
+
+Öğretmenin ders notu (anlatımı bu nota dayandır; notla çelişen bilgi verme, eksik kalan yeri kendi bilginle tamamla):
+"""
+${ctx.notes}
+"""` : ""}
 
 Yalnızca şu biçimde geçerli bir JSON döndür, başka hiçbir şey yazma:
 {"question_text":"${unit} – ${sub}","work":"...","answer":"-","steps":[{"say":"...","board":[...]}]}
 
 - work: Öğrencinin görmeyeceği kısa ders planın ve örneklerin doğru cevapları (kontrol ederek).
-- steps: 7–11 adım. Sırası: günlük hayattan kısa bir giriş; kavramın ya da kuralın tanımı (tahtaya kısa ve net yaz, önemli kuralı sarıyla işaretle); kolaydan zora 2 çözümlü örnek; öğrencilerin sık yaptığı bir hata ve nasıl kaçınılacağı (pembeyle işaretle); son adımda 2–3 maddelik kısa özet. Son cümle "Şimdi istersen bu konudan bir soru çözelim." gibi bitsin.
-- Konu geometriyse şekilleri draw ile çiz.
+- steps: 7–12 adım. Sırası: günlük hayattan ya da sınavdan kısa bir giriş; kavramın, kuralın ya da bilginin tanımı (tahtaya kısa ve net yaz, önemli noktayı sarıyla işaretle); kolaydan zora 2 çözümlü örnek ya da sınav tipi soru; öğrencilerin sık yaptığı bir hata ya da sınavdaki bir tuzak ve nasıl kaçınılacağı (pembeyle işaretle); son adımda 2–3 maddelik kısa özet. Son cümle "Şimdi istersen bu konudan bir soru çözelim." gibi bitsin.
+- Konu geometri ya da fizikse şekilleri, sözel bir konuysa şema veya zaman çizelgesini draw ile çiz.
 `+QUIZ_RULES_TEXT+`
 - Bu derste 2–3 adımda quiz kullan; özellikle örneklerin kilit adımlarında öğrenciye sor.
+
+${SUBJECT_TIPS}
 
 ${COMMANDS}`;
 
@@ -402,7 +442,7 @@ function cleanQuiz(q, cleanHint) {
   if (!q || typeof q !== "object" || !Array.isArray(q.options)) return null;
   const options = q.options.map(x => String(x ?? "").trim()).filter(Boolean);
   const correct = Number(q.correct);
-  if (options.length < 2 || options.length > 4 || options.length !== q.options.length || !Number.isInteger(correct) || correct < 0 || correct >= options.length) return null;
+  if (options.length < 2 || options.length > 5 || options.length !== q.options.length || !Number.isInteger(correct) || correct < 0 || correct >= options.length) return null;
   const str = v => typeof v === "string" ? v.trim() : "";
   return {
     question: str(q.question), options, correct, praise: str(q.praise), explain: str(q.explain),
@@ -689,7 +729,7 @@ function hideQuiz() { $("quiz").hidden = true; activeQuiz = null; }
 let activeQuiz = null;
 const PRAISE = ["Harika, aynen öyle!", "Süper, çok doğru düşündün!", "Evet! Tam isabet.", "Bravo, işte bu!", "Çok güzel, doğru cevap!"];
 const optHtml = o => o.includes("$") ? mixed(o) : /[\\^_{}]/.test(o) ? tex(o) : esc(o);
-const LETTERS = "ABCD";
+const LETTERS = "ABCDE";
 
 function showQuiz(q) {
   activeQuiz = q;
@@ -766,7 +806,7 @@ function preparePractice() {
   const promise = askClaude(PRACTICE_PROMPT + "\n\nVERİ:\n" + JSON.stringify(data), { modelTier: "complex", purpose: "practice" }, [], false, "p", false)
     .then(o => {
       const q = cleanQuiz({ options: o.options, correct: o.correct }, null);
-      if (!q || q.options.length !== 4 || !String(o.question_text || "").trim()) throw new Error("Benzer soru hazırlanamadı.");
+      if (!q || (q.options.length !== 4 && q.options.length !== 5) || !String(o.question_text || "").trim()) throw new Error("Benzer soru hazırlanamadı.");
       const figure = (Array.isArray(o.figure) ? o.figure : []).filter(op => op && op.op === "draw" && okPoints(op.points));
       q.kind = "practice"; q.question = "Önce sen çöz: cevabın hangisi?";
       return {
@@ -931,14 +971,29 @@ function showErr(e) {
 
 /* ---------------- Konu anlatımı (Pro) ---------------- */
 let topicsLocked = false;
-// Katalog: üyelikli sürümde sunucudan (kilit durumuyla) gelir; yoksa yerleşik 8. sınıf listesi kullanılır.
-let catalog = UNITS.map(([title, subs], i) => ({ id: null, subject: "Matematik", grade: 8, title, locked: false, openIn: [],
-  topics: subs.map(t => ({ id: null, title: t })) }));
+// Katalog: üyelikli sürümde sunucudan (kilit durumuyla) gelir; Claude içindeki önizlemede örnek liste kullanılır.
+let catalog = UNITS.map(([title, subs]) => ({ id: null, exam: "LGS", subject: "Matematik", grade: 8, title, locked: false, openIn: [],
+  topics: subs.map(t => ({ id: null, title: t, ready: false })) }));
 let planNames = {};
+let examSel = store.get("aio-exam") || "", subjSel = store.get("aio-subj") || "";
 function renderUnits() {
+  const exams = [...new Set(catalog.map(u => u.exam))];
+  if (!exams.includes(examSel)) examSel = exams.find(e => catalog.some(u => u.exam === e && !u.locked)) || exams[0] || "";
+  const subs = [...new Set(catalog.filter(u => u.exam === examSel).map(u => u.subject))];
+  if (subjSel && !subs.includes(subjSel)) subjSel = "";
+  $("tfilter").hidden = exams.length < 2 && subs.length < 2;
+  $("exams").hidden = exams.length < 2;
+  $("exams").innerHTML = exams.map(e => `<button type="button" role="tab" aria-selected="${e === examSel}" data-e="${esc(e)}">${esc(e)}</button>`).join("");
+  $("subjSel").innerHTML = `<option value="">Bütün dersler</option>` + subs.map(x => `<option value="${esc(x)}"${x === subjSel ? " selected" : ""}>${esc(x)}</option>`).join("");
+  $("subjWrap").hidden = subs.length < 2;
+  $("exams").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    examSel = b.dataset.e; subjSel = ""; store.set("aio-exam", examSel); store.set("aio-subj", ""); renderUnits();
+  }));
+
+  const shown = catalog.filter(u => u.exam === examSel && (!subjSel || u.subject === subjSel));
   const groups = [];
-  for (const u of catalog) {
-    const key = `${u.grade}. sınıf ${u.subject}`;
+  for (const u of shown) {
+    const key = `${u.subject}${u.grade ? ` · ${u.grade}. sınıf` : ""}`;
     let g = groups.find(x => x.key === key);
     if (!g) groups.push(g = { key, units: [] });
     g.units.push(u);
@@ -951,18 +1006,24 @@ function renderUnits() {
       u.topics.map((t, j) => `<button type="button" data-u="${idx}" data-s="${j}" data-t="${t.id ?? ""}"${u.locked ? " disabled" : ""}>${esc(t.title)}</button>`).join("")}</div></div>`;
   }).join("")}`).join("") || `<p class="uempty">Henüz yayında konu anlatımı yok.</p>`;
   $("units").querySelectorAll("button:not([disabled])").forEach(b => b.addEventListener("click", () => {
-    const u = catalog[Number(b.dataset.u)], t = u.topics[Number(b.dataset.s)];
-    startTopic(u.title, t.title, t.id);
+    const u = catalog[Number(b.dataset.u)];
+    startTopic(u, u.topics[Number(b.dataset.s)]);
   }));
+  const kinds = new Set(catalog.map(u => u.exam));
+  $("topics").querySelector("h2").textContent = kinds.size === 1 && subs.length === 1 ? `${examSel} · ${subs[0]} konuları` : "Konu anlatımları";
 }
+$("subjSel").addEventListener("change", () => { subjSel = $("subjSel").value; store.set("aio-subj", subjSel); renderUnits(); });
+
 // /uygulama?konu=12 → Konu sekmesini açar ve o konuyu işaretler (başlatmak için öğrenci tıklar; ses bir dokunuş ister).
 let urlTopicDone = false;
 function pickTopicFromUrl() {
   if (urlTopicDone) return;
   urlTopicDone = true;
-  const id = new URLSearchParams(location.search).get("konu");
-  if (!id) return;
-  const b = $("units").querySelector(`button[data-t="${CSS.escape(id)}"]:not([disabled])`);
+  const id = Number(new URLSearchParams(location.search).get("konu"));
+  const u = id ? catalog.find(x => x.topics.some(t => t.id === id)) : null;
+  if (!u || u.locked) return;
+  examSel = u.exam; subjSel = u.subject; renderUnits();
+  const b = $("units").querySelector(`button[data-t="${id}"]`);
   if (!b) return;
   showTab("t");
   b.classList.add("pick");
@@ -976,27 +1037,101 @@ function showTab(t) {
   $("topics").hidden = t !== "t";
   $("lock").hidden = !topicsLocked;
 }
-async function startTopic(unit, sub, topicId) {
+/** Konu dersi: hazır (yayında) ders varsa onu oynatır (yapay zekâ maliyeti yok); yoksa yapay zekâ canlı hazırlar. */
+async function startTopic(u, t) {
   if (!sample || topicsLocked) return;
   pause(); closeTalk(); hideQuiz();
   practiceJob = null;
-  $("status").className = "status"; $("status").textContent = `“${sub}” konusu hazırlanıyor…`;
+  $("status").className = "status"; $("status").textContent = `“${t.title}” konusu hazırlanıyor…`;
   showTab("q");
-  setBusy(true, `Öğretmen “${sub}” konusunu hazırlıyor…`);
+  setBusy(true, t.ready ? `“${t.title}” dersi açılıyor…` : `Öğretmen “${t.title}” konusunu hazırlıyor…`);
   $("read").hidden = true;
   try {
-    const o = await askClaude(TOPIC_PROMPT(unit, sub), { modelTier: "complex", purpose: "topic", ...(topicId != null ? { topicId } : {}) }, [], false, "w", false);
-    lesson = { question_text: `${unit} – ${sub}`, work: o.work, answer: "-", topic: true, image: null,
-      steps: o.steps.map(st => ({ say: st.say, board: st.board, ...(st.quiz ? { quiz: { ...st.quiz, kind: "check" } } : {}) })) };
-    askN = 0; thread = [];
-    $("empty")?.remove();
-    $("under").hidden = false;
-    $("work").textContent = lesson.work;
-    $("read").hidden = false; $("read").innerHTML = `<b>Konu:</b> ${esc(unit)} – ${esc(sub)}`;
-    setBusy(false, "");
-    $("board").scrollIntoView({ behavior: "smooth", block: "start" });
-    runFrom(0);
+    let o = null;
+    if (t.ready && t.id != null) {
+      const r = await fetch(`/api/lessons/${t.id}`, { cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) o = d.content;
+      else if (r.status !== 404) throw Object.assign(new Error(d.message || "Ders açılamadı."), { code: d.code || "error" });
+      if (o && sanitize(o = structuredClone(o), [], false, "w", false)) o = null;
+    }
+    if (!o) o = await askClaude(TOPIC_PROMPT(u.title, t.title, { exam: u.exam, subject: u.subject }),
+      { modelTier: "complex", purpose: "topic", ...(t.id != null ? { topicId: t.id } : {}) }, [], false, "w", false);
+    playTopic(u.title, t.title, o);
   } catch (e) { setBusy(false, ""); showErr(e); }
+}
+function playTopic(unit, sub, o) {
+  lesson = { question_text: `${unit} – ${sub}`, work: o.work, answer: "-", topic: true, image: null,
+    steps: o.steps.map(st => ({ say: st.say, board: st.board, ...(st.quiz ? { quiz: { ...st.quiz, kind: "check" } } : {}) })) };
+  askN = 0; thread = [];
+  $("empty")?.remove();
+  $("under").hidden = false;
+  $("work").textContent = lesson.work;
+  $("read").hidden = false; $("read").innerHTML = `<b>Konu:</b> ${esc(unit)} – ${esc(sub)}`;
+  setBusy(false, "");
+  $("board").scrollIntoView({ behavior: "smooth", block: "start" });
+  runFrom(0);
+}
+
+/* ---------------- Ders hazırlama (yalnızca yönetici, /uygulama?hazirla=ID) ---------------- */
+let prep = null;   // { topic, lesson }
+let prepStarted = false;
+async function initPrep(a) {
+  const id = new URLSearchParams(location.search).get("hazirla");
+  if (prepStarted || !id || !a.isAdmin) return;
+  prepStarted = true;
+  try {
+    const r = await fetch(`/api/admin/lessons/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (!r.ok) return;
+    prep = await r.json();
+    renderPrep();
+  } catch {}
+}
+async function prepPut(body) {
+  const r = await fetch(`/api/admin/lessons/${prep.topic.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.message || "Kaydedilemedi.");
+  prep.lesson = d.lesson;
+  return d.lesson;
+}
+function prepMsg(text, kind = "") { const m = $("pMsg"); if (m) { m.className = "pmsg " + kind; m.textContent = text; } }
+function renderPrep(msg, kind) {
+  const t = prep.topic, l = prep.lesson;
+  const st = l.published ? (l.draft ? "Yayında · yeni taslak var" : "Yayında") : l.draft ? "Taslak (öğrenciler görmez)" : "Hazır ders yok";
+  $("prep").innerHTML = `
+    <div class="ph"><span class="tag">Ders hazırlama</span><b>${esc(t.exam)} · ${esc(t.subject)} · ${esc(t.unit)} – ${esc(t.topic)}</b><span class="st ${l.published ? "ok" : l.draft ? "dr" : ""}">${esc(st)}</span></div>
+    <label for="prepNotes">Ders notun <span>(isteğe bağlı) Yazarsan öğretmen anlatımı bu nota dayandırır; boş bırakırsan kendi bilgisiyle hazırlar.</span></label>
+    <textarea id="prepNotes" placeholder="Ana başlıklar, tanımlar, kullanmak istediğin örnekler, kitaptan bir bölüm…">${esc(l.notes || "")}</textarea>
+    <div class="pb">
+      <button type="button" class="primary" id="pGen">${l.draft || l.published ? "Yeniden hazırla" : "Yapay zekâ ile hazırla"}</button>
+      <button type="button" id="pSaveNotes">Notu kaydet</button>
+      ${l.draft ? `<button type="button" id="pPlayDraft">▶ Taslağı oynat</button><button type="button" class="primary okb" id="pPublish">Taslağı yayınla</button><button type="button" id="pDiscard">Taslağı sil</button>` : ""}
+      ${l.published ? `<button type="button" id="pPlayPub">▶ Yayındakini oynat</button><button type="button" id="pUnpub">Yayından kaldır</button>` : ""}
+      <a href="/yonetim/uniteler">Ünitelere dön</a>
+    </div>
+    <div class="pmsg ${kind || ""}" id="pMsg" role="status">${esc(msg || "")}</div>`;
+  $("prep").hidden = false;
+  const notes = () => $("prepNotes").value;
+  const on = (id, fn) => $(id)?.addEventListener("click", fn);
+  on("pSaveNotes", async () => { try { await prepPut({ action: "save", notes: notes() }); prepMsg("Not kaydedildi.", "ok"); } catch (e) { prepMsg(e.message, "err"); } });
+  on("pGen", async () => {
+    if (!sample) return;
+    pause(); closeTalk(); hideQuiz();
+    setBusy(true, "Öğretmen dersi hazırlıyor… (bu bir kez yapılır; birkaç dakika sürebilir)");
+    prepMsg("");
+    try {
+      const o = await askClaude(TOPIC_PROMPT(t.unit, t.topic, { exam: t.exam, subject: t.subject, notes: notes().trim() }),
+        { modelTier: "complex", purpose: "prepare", topicId: t.id }, [], false, "w", false);
+      await prepPut({ action: "save", notes: notes(), draft: { work: o.work, steps: o.steps } });
+      renderPrep("Taslak hazırlandı ve kaydedildi. Tahtada izleyip kontrol et; uygunsa “Taslağı yayınla”ya bas.", "ok");
+      playTopic(t.unit, t.topic, structuredClone(prep.lesson.draft));
+    } catch (e) { setBusy(false, ""); prepMsg(e.message || "Ders hazırlanamadı.", "err"); }
+  });
+  on("pPlayDraft", () => { pause(); closeTalk(); hideQuiz(); playTopic(t.unit, t.topic, structuredClone(prep.lesson.draft)); });
+  on("pPlayPub", () => { pause(); closeTalk(); hideQuiz(); playTopic(t.unit, t.topic, structuredClone(prep.lesson.published)); });
+  on("pPublish", async () => { try { await prepPut({ action: "publish", notes: notes() }); renderPrep("Yayınlandı. Öğrenciler bu konuyu artık hazır dersle izler; günlük haklarından düşmez.", "ok"); } catch (e) { prepMsg(e.message, "err"); } });
+  on("pDiscard", async () => { if (!confirm("Taslak silinsin mi?")) return; try { await prepPut({ action: "discard" }); renderPrep("Taslak silindi."); } catch (e) { prepMsg(e.message, "err"); } });
+  on("pUnpub", async () => { if (!confirm("Ders yayından kaldırılsın mı? Taslak olarak saklanır; öğrenciler bu konuyu yeniden canlı (yapay zekâyla) izler.")) return; try { await prepPut({ action: "unpublish" }); renderPrep("Yayından kaldırıldı; taslak olarak saklandı."); } catch (e) { prepMsg(e.message, "err"); } });
 }
 
 /* ---------------- Hesap çubuğu (yalnızca üyelikli sürümde) ---------------- */
@@ -1012,12 +1147,10 @@ function renderAcct(a) {
   $("lock").hidden = !topicsLocked;
   planCaps = a.caps || null;
   $("similar").hidden = planCaps?.practice === false;
+  initPrep(a);
   if (Array.isArray(a.units)) {
     catalog = a.units; planNames = a.planNames || {}; renderUnits(); pickTopicFromUrl();
-    // Birden çok ders/sınıf varsa genel başlık; konu anlatımı paketinde açıksa "Pro" etiketi gizlenir.
-    const kinds = new Set(catalog.map(u => `${u.grade}|${u.subject}`));
-    if (kinds.size !== 1) $("topics").querySelector("h2").textContent = "Konu anlatımları";
-    else { const u = catalog[0]; $("topics").querySelector("h2").textContent = `${u.grade}. sınıf ${u.subject.toLocaleLowerCase("tr")} konuları`; }
+    // Konu anlatımı paketinde açıksa "Pro" etiketi gizlenir.
     const badge = $("tabT").querySelector(".pro"); if (badge) badge.hidden = !topicsLocked;
   }
   applyPhotoCap();

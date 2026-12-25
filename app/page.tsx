@@ -9,13 +9,13 @@ const FEATURES = [
   { icon: <IconHand />, t: "Takıldığın an araya gir", d: "“36 nereden geldi?” diye yaz ya da sesle sor. Öğretmen tahtadaki satırı göstererek açıklar." },
   { icon: <IconCheck />, t: "“Anladın mı?” yoklaması", d: "Kilit adımlarda iki şıklı soru sorar. Yanlışta cevabı söylemez, düşündüren ipuçlarıyla seni doğruya götürür." },
   { icon: <IconRepeat />, t: "Benzer soruyla pekiştir", d: "Çözümden sonra aynı konudan yeni bir soru: önce sen çözersin, sonra beraber bakarsınız." },
-  { icon: <IconBook />, t: "Ünite ünite konu anlatımı", d: "8. sınıf matematiğin tüm üniteleri, aynı tahtada ve aynı soru-cevap akışıyla.", pro: true },
+  { icon: <IconBook />, t: "Ünite ünite konu anlatımı", d: "Liseye (LGS) ve üniversiteye (TYT, AYT) hazırlık konuları, aynı tahtada ve aynı soru-cevap akışıyla.", pro: true },
 ];
 
 const FAQ = [
-  ["Hangi sınıflar ve dersler var?", "Şu an 8. sınıf (LGS) matematik. Diğer sınıf ve dersler sırayla eklenecek."],
+  ["Hangi sınıflar ve dersler var?", "Soru çözümü ortaokul ve lisenin bütün derslerinde çalışır: matematik, geometri, fizik, kimya, biyoloji, Türkçe, edebiyat, tarih, coğrafya, felsefe, İngilizce ve diğerleri. Konu anlatımlarında LGS ve TYT/AYT konuları yer alır; yeni konular sürekli eklenir."],
   ["Standart ile Pro arasındaki fark ne?", "İkisinde de fotoğraflı soru çözümü, araya girme, yoklama soruları ve benzer soru var. Pro'da ayrıca ünite ünite konu anlatımı ve daha fazla günlük soru hakkı bulunur."],
-  ["Günlük soru hakkı nasıl sayılır?", "Tahtada çözdürdüğün her soru, her benzer soru ve her konu anlatımı bir hak sayılır. Ders sırasında araya girip sorduğun sorular hakkından düşmez. Haklar her gece 00:00'da yenilenir."],
+  ["Günlük soru hakkı nasıl sayılır?", "Tahtada çözdürdüğün her soru ve her benzer soru bir hak sayılır. Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez. Haklar her gece 00:00'da yenilenir."],
   ["Paket otomatik yenilenir mi?", "Hayır. Satın aldığın paket belirli bir süre (paket kartında yazar) geçerlidir; süre bitince istersen yeniden alırsın. Kartından habersiz çekim yapılmaz."],
   ["Yapay zekâ hata yapar mı?", "Yapabilir. Öğretmen her çözümü kendi içinde kontrol ederek anlatır ama emin olmadığın bir yeri öğretmenine ya da kitabına danışmanı öneririz."],
   ["Çocuğumun verileri nasıl korunuyor?", "18 yaşından küçük öğrenciler velisinin onayıyla kaydolur. Ses kayıtları saklanmaz; ayrıntılar KVKK aydınlatma metninde."],
@@ -27,7 +27,7 @@ export default function Home() {
       <section className="hero">
         <div className="wrap">
           <div>
-            <span className="eyebrow">8. sınıf · LGS matematik</span>
+            <span className="eyebrow">LGS · TYT · AYT · Bütün dersler</span>
             <h1>Takıldığın soruyu <u>tahtada, sesli ve adım adım</u> anlatan öğretmen</h1>
             <p className="lead">Sorunun fotoğrafını çek. Öğretmen çözümü tahtaya yazarak anlatsın, sana arada sorular sorsun. Anlamadığın yerde durdur, sor; anlayana kadar başka yoldan anlatır.</p>
             <div className="cta">

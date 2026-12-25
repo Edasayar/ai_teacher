@@ -44,6 +44,9 @@ function seed() {
           [id, d.name, d.price, PLAN_DAYS, d.dailyQuestions, id === "pro" ? "Konu anlatımı dahil" : "",
            JSON.stringify(defaultCaps(id)), JSON.stringify(d.features), i]);
       }
+      // Eski kurulumlarda Pro kartındaki "8. sınıf matematik" ifadesini güncelle (yönetici değiştirdiyse dokunmaz).
+      await q(`UPDATE plans SET features = REPLACE(features::text, '(8. sınıf matematik)', '(LGS ve TYT/AYT)')::jsonb
+               WHERE features::text LIKE '%(8. sınıf matematik)%'`);
     })().catch((e) => { g.__planSeed = undefined; throw e; });
   }
   seeded = g.__planSeed;

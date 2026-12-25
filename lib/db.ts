@@ -84,6 +84,18 @@ CREATE TABLE IF NOT EXISTS topics (
 );
 CREATE INDEX IF NOT EXISTS topics_unit ON topics(unit_id, sort);
 CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- Katalog v2: sınav (LGS, TYT, AYT…) alanı; sınıf isteğe bağlı.
+ALTER TABLE units ADD COLUMN IF NOT EXISTS exam TEXT NOT NULL DEFAULT 'LGS';
+ALTER TABLE units ALTER COLUMN grade DROP NOT NULL;
+-- Hazır dersler: yönetici bir kez hazırlar (taslak), onaylayınca yayınlar; öğrenciye yapay zekâ maliyeti olmadan oynatılır.
+CREATE TABLE IF NOT EXISTS lessons (
+  topic_id     INTEGER PRIMARY KEY REFERENCES topics(id) ON DELETE CASCADE,
+  notes        TEXT NOT NULL DEFAULT '',
+  draft        JSONB,
+  published    JSONB,
+  updated_at   TIMESTAMPTZ,
+  published_at TIMESTAMPTZ
+);
 `;
 
 let dbPromise: Promise<Db> | null = null;

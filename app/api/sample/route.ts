@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { limited } from "@/lib/ratelimit";
 import { currentUser } from "@/lib/auth";
 import { consume, getAccess, refund, type Purpose } from "@/lib/access";
-import { checkTopic } from "@/lib/units";
+import { checkTopic, getTopic, promptMatches } from "@/lib/units";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -33,7 +33,9 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ code: "login_required", message: "Devam etmek için giriş yap." }, { status: 401 });
 
   const body = await req.json().catch(() => null);
-  const purpose: Purpose = ["solve", "practice", "topic", "ask"].includes(body?.purpose) ? body.purpose : "solve";
+  // "prepare": yönetici hazır ders üretiyor (hak düşmez, yalnızca yönetici).
+  const preparing = body?.purpose === "prepare";
+  const purpose: Purpose = ["solve", "practice", "topic", "ask"].includes(body?.purpose) ? body.purpose : preparing ? "topic" : "solve";
   // Aynı sorunun düzeltme denemesi (retry) yeni bir soru sayılmaz
   const isRetry = body?.retry === true;
   const input: unknown = body?.input;
@@ -70,8 +72,13 @@ export async function POST(req: Request) {
       : { role: m.role, content: m.content },
   );
 
+  if (preparing) {
+    if (!user.isAdmin) return NextResponse.json({ code: "forbidden", message: "Ders hazırlamak için yönetici olmalısın." }, { status: 403 });
+    const t = await getTopic(body?.topicId);
+    if (!t || !promptMatches(t, messages[messages.length - 1].content)) return NextResponse.json({ code: "bad_request", message: "Konu bilgisi eşleşmedi." }, { status: 400 });
+  }
   // Konu anlatımı: istenen konu öğrencinin paketinde açık bir üniteye ait olmalı.
-  if (purpose === "topic") {
+  else if (purpose === "topic") {
     const a = await getAccess(user);
     const last = messages[messages.length - 1].content;
     const bad = a.caps.topics ? await checkTopic(a, body?.topicId, last) : "Konu anlatımı paketinde yok.";
@@ -79,7 +86,9 @@ export async function POST(req: Request) {
   }
 
   let charged: Awaited<ReturnType<typeof consume>> | null = null;
-  if (isRetry) {
+  if (preparing) {
+    // hak düşmez
+  } else if (isRetry) {
     const chk = await consume(user, purpose, { photo: images.length > 0, retry: true });
     if (!chk.ok) return NextResponse.json({ code: chk.code, message: chk.message }, { status: 402 });
   } else {
