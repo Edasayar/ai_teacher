@@ -3,7 +3,8 @@
 import type { Pool } from "pg";
 
 type Row = Record<string, any>;
-type Db = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Row[] }> };
+type Query = (sql: string, params?: unknown[]) => Promise<{ rows: Row[] }>;
+type Db = { query: Query; tx: <T>(fn: (query: Query) => Promise<T>) => Promise<T> };
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -63,6 +64,26 @@ CREATE TABLE IF NOT EXISTS plans (
   sort            INTEGER NOT NULL DEFAULT 0,
   updated_at      TIMESTAMPTZ
 );
+-- Konu anlatımı kataloğu: ders > sınıf > ünite > konu. plans: üniteyi açan paketler.
+CREATE TABLE IF NOT EXISTS units (
+  id         SERIAL PRIMARY KEY,
+  subject    TEXT NOT NULL DEFAULT 'Matematik',
+  grade      INTEGER NOT NULL DEFAULT 8,
+  title      TEXT NOT NULL,
+  sort       INTEGER NOT NULL DEFAULT 0,
+  active     BOOLEAN NOT NULL DEFAULT TRUE,
+  plans      JSONB NOT NULL DEFAULT '["pro"]',
+  updated_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS topics (
+  id      SERIAL PRIMARY KEY,
+  unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+  title   TEXT NOT NULL,
+  sort    INTEGER NOT NULL DEFAULT 0,
+  active  BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE INDEX IF NOT EXISTS topics_unit ON topics(unit_id, sort);
+CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 let dbPromise: Promise<Db> | null = null;
@@ -75,7 +96,20 @@ async function open(): Promise<Db> {
       ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? undefined : { rejectUnauthorized: false },
     });
     await pool.query(SCHEMA);
-    return { query: (sql, params) => pool.query(sql, params as any[]) };
+    const query: Query = (sql, params) => pool.query(sql, params as any[]);
+    return {
+      query,
+      tx: async (fn) => {
+        const c = await pool.connect();
+        try {
+          await c.query("BEGIN");
+          const r = await fn((sql, params) => c.query(sql, params as any[]));
+          await c.query("COMMIT");
+          return r;
+        } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; }
+        finally { c.release(); }
+      },
+    };
   }
   const { PGlite } = await import("@electric-sql/pglite");
   const dir = process.env.PGLITE_DIR || "./.data/pglite";
@@ -83,7 +117,10 @@ async function open(): Promise<Db> {
   if (dir !== ":memory:") (await import("node:fs")).mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir === ":memory:" ? undefined : dir);
   await pg.exec(SCHEMA);
-  return { query: (sql, params) => pg.query(sql, params as any[]) as Promise<{ rows: Row[] }> };
+  return {
+    query: (sql, params) => pg.query(sql, params as any[]) as Promise<{ rows: Row[] }>,
+    tx: (fn) => pg.transaction((t) => fn((sql, params) => t.query(sql, params as any[]) as Promise<{ rows: Row[] }>)),
+  };
 }
 
 export function db(): Promise<Db> {
@@ -96,4 +133,9 @@ export function db(): Promise<Db> {
 
 export async function q(sql: string, params: unknown[] = []) {
   return (await db()).query(sql, params);
+}
+
+/** Hepsi ya da hiçbiri: fn içindeki sorgular tek işlemde çalışır. */
+export async function tx<T>(fn: (query: Query) => Promise<T>) {
+  return (await db()).tx(fn);
 }

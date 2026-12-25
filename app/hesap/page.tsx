@@ -36,6 +36,7 @@ export default async function Hesap() {
           </dl>
           <div className="row" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 22 }}>
             <a className="btn red" href="/uygulama">Uygulamayı aç</a>
+            <Link className="btn ghost" href="/yetkilerim">Yetkilerim</Link>
             {a.plan !== "pro" && <Link className="btn ghost" href="/odeme/pro">{pro.name}'ya geç ({pro.price} TL)</Link>}
             {a.plan === "pro" && <Link className="btn ghost" href="/odeme/pro">Süreyi uzat</Link>}
           </div>

@@ -39,7 +39,7 @@
         res = await fetch("/api/sample", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ input, images, modelTier: opts.modelTier || "default", purpose: opts.purpose || "solve", retry: !!opts.retry }),
+          body: JSON.stringify({ input, images, modelTier: opts.modelTier || "default", purpose: opts.purpose || "solve", retry: !!opts.retry, topicId: opts.topicId }),
           signal: opts.signal,
         });
       } catch (e) {

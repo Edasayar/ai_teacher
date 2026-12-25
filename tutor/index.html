@@ -92,6 +92,12 @@ header p{margin:4px 0 0;color:var(--mute)}
 .unit h3 span{color:var(--mute);font-weight:400;margin-right:6px}
 .unit .subs{display:flex;flex-direction:column;gap:6px}
 .unit .subs button{min-height:40px;text-align:left;font-size:15px;padding:6px 10px}
+.unit h3 .ulock{display:block;margin-top:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.unit.locked{background:#f6f4ef}
+.unit .subs button.pick{outline:3px solid var(--hl,#ffd957);outline-offset:2px;font-weight:700}
+.unit.locked .subs button{opacity:.55;cursor:not-allowed}
+.ugrp{grid-column:1/-1;margin:10px 0 0;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.uempty{color:var(--mute);margin:0}
 .lock{position:absolute;inset:0;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(2px);border-radius:14px;display:grid;place-items:center;text-align:center;padding:20px}
 .lock div{max-width:420px;display:grid;gap:10px;justify-items:center}
 .lock a{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
@@ -925,13 +931,43 @@ function showErr(e) {
 
 /* ---------------- Konu anlatımı (Pro) ---------------- */
 let topicsLocked = false;
+// Katalog: üyelikli sürümde sunucudan (kilit durumuyla) gelir; yoksa yerleşik 8. sınıf listesi kullanılır.
+let catalog = UNITS.map(([title, subs], i) => ({ id: null, subject: "Matematik", grade: 8, title, locked: false, openIn: [],
+  topics: subs.map(t => ({ id: null, title: t })) }));
+let planNames = {};
 function renderUnits() {
-  $("units").innerHTML = UNITS.map(([u, subs], i) => `<div class="unit"><h3><span>${i + 1}.</span>${esc(u)}</h3><div class="subs">${
-    subs.map((t, j) => `<button type="button" data-u="${i}" data-s="${j}">${esc(t)}</button>`).join("")}</div></div>`).join("");
-  $("units").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    const [u, subs] = UNITS[Number(b.dataset.u)];
-    startTopic(u, subs[Number(b.dataset.s)]);
+  const groups = [];
+  for (const u of catalog) {
+    const key = `${u.grade}. sınıf ${u.subject}`;
+    let g = groups.find(x => x.key === key);
+    if (!g) groups.push(g = { key, units: [] });
+    g.units.push(u);
+  }
+  const many = groups.length > 1;
+  $("units").innerHTML = groups.map(g => `${many ? `<h3 class="ugrp">${esc(g.key)}</h3>` : ""}${g.units.map((u, i) => {
+    const idx = catalog.indexOf(u);
+    const note = u.locked ? `<span class="ulock">🔒 ${u.openIn.length ? esc(u.openIn.map(p => planNames[p] || p).join(" / ")) + " paketinde" : "Kapalı"}</span>` : "";
+    return `<div class="unit${u.locked ? " locked" : ""}"><h3><span>${i + 1}.</span>${esc(u.title)}${note}</h3><div class="subs">${
+      u.topics.map((t, j) => `<button type="button" data-u="${idx}" data-s="${j}" data-t="${t.id ?? ""}"${u.locked ? " disabled" : ""}>${esc(t.title)}</button>`).join("")}</div></div>`;
+  }).join("")}`).join("") || `<p class="uempty">Henüz yayında konu anlatımı yok.</p>`;
+  $("units").querySelectorAll("button:not([disabled])").forEach(b => b.addEventListener("click", () => {
+    const u = catalog[Number(b.dataset.u)], t = u.topics[Number(b.dataset.s)];
+    startTopic(u.title, t.title, t.id);
   }));
+}
+// /uygulama?konu=12 → Konu sekmesini açar ve o konuyu işaretler (başlatmak için öğrenci tıklar; ses bir dokunuş ister).
+let urlTopicDone = false;
+function pickTopicFromUrl() {
+  if (urlTopicDone) return;
+  urlTopicDone = true;
+  const id = new URLSearchParams(location.search).get("konu");
+  if (!id) return;
+  const b = $("units").querySelector(`button[data-t="${CSS.escape(id)}"]:not([disabled])`);
+  if (!b) return;
+  showTab("t");
+  b.classList.add("pick");
+  b.scrollIntoView({ block: "center" });
+  b.focus({ preventScroll: true });
 }
 function showTab(t) {
   $("tabQ").setAttribute("aria-selected", String(t === "q"));
@@ -940,7 +976,7 @@ function showTab(t) {
   $("topics").hidden = t !== "t";
   $("lock").hidden = !topicsLocked;
 }
-async function startTopic(unit, sub) {
+async function startTopic(unit, sub, topicId) {
   if (!sample || topicsLocked) return;
   pause(); closeTalk(); hideQuiz();
   practiceJob = null;
@@ -949,7 +985,7 @@ async function startTopic(unit, sub) {
   setBusy(true, `Öğretmen “${sub}” konusunu hazırlıyor…`);
   $("read").hidden = true;
   try {
-    const o = await askClaude(TOPIC_PROMPT(unit, sub), { modelTier: "complex", purpose: "topic" }, [], false, "w", false);
+    const o = await askClaude(TOPIC_PROMPT(unit, sub), { modelTier: "complex", purpose: "topic", ...(topicId != null ? { topicId } : {}) }, [], false, "w", false);
     lesson = { question_text: `${unit} – ${sub}`, work: o.work, answer: "-", topic: true, image: null,
       steps: o.steps.map(st => ({ say: st.say, board: st.board, ...(st.quiz ? { quiz: { ...st.quiz, kind: "check" } } : {}) })) };
     askN = 0; thread = [];
@@ -970,12 +1006,20 @@ function renderAcct(a) {
     : a.plan === "none" ? `<b>Paketin yok</b>` : `Bugün kalan: <b>${a.remaining}</b>/${a.dailyLimit} soru`;
   $("acct").innerHTML = `<span>Merhaba ${esc(a.name)}</span><span>${esc(a.planName)}</span><span>${left}</span><span class="sp"></span>
     ${a.plan !== "pro" ? `<a href="/paketler">${a.plan === "standard" ? "Pro'ya geç" : "Paket seç"}</a>` : ""}
-    <a href="/hesap">Hesabım</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
+    <a href="/yetkilerim">Yetkilerim</a><a href="/hesap">Hesabım</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
   $("acct").hidden = false;
   topicsLocked = !a.topics;
   $("lock").hidden = !topicsLocked;
   planCaps = a.caps || null;
   $("similar").hidden = planCaps?.practice === false;
+  if (Array.isArray(a.units)) {
+    catalog = a.units; planNames = a.planNames || {}; renderUnits(); pickTopicFromUrl();
+    // Birden çok ders/sınıf varsa genel başlık; konu anlatımı paketinde açıksa "Pro" etiketi gizlenir.
+    const kinds = new Set(catalog.map(u => `${u.grade}|${u.subject}`));
+    if (kinds.size !== 1) $("topics").querySelector("h2").textContent = "Konu anlatımları";
+    else { const u = catalog[0]; $("topics").querySelector("h2").textContent = `${u.grade}. sınıf ${u.subject.toLocaleLowerCase("tr")} konuları`; }
+    const badge = $("tabT").querySelector(".pro"); if (badge) badge.hidden = !topicsLocked;
+  }
   applyPhotoCap();
 }
 function applyPhotoCap() {

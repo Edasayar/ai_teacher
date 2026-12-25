@@ -20,6 +20,16 @@ Tanıtım sitesi, üyelik, iyzico ile paket satışı ve paketlere göre erişim
 
 Panelde Standart ya da Pro'yu seçip şunları düzenlersin: paket adı, fiyat, süre, günlük soru hakkı, kart etiketi, satışta olup olmadığı, **yetkiler** (soru çözümü, fotoğraflı soru, araya girme, benzer soru, konu anlatımı) ve fiyat kartındaki maddeler. Kaydedince site ve uygulama hemen yeni değerleri kullanır. Kapalı yetki sunucuda engellenir ve uygulamada ilgili düğme gizlenir. Fiyat değişikliği yalnızca yeni satın almaları etkiler; yetki değişikliği mevcut abonelere de hemen yansır.
 
+### Üniteler ve konular (`/yonetim/uniteler`)
+
+Konu anlatımı kataloğu veritabanında durur; ilk açılışta 8. sınıf LGS matematik üniteleri yüklenir. Panelde ünite ve konu ekleyip silebilir, adlarını değiştirebilir, sıralayabilir ve yayından kaldırabilirsin. Her ünite için **hangi paketlerde açık** olduğunu seçersin. Başka ders ya da sınıf eklemek için ünitenin "Ders" ve "Sınıf" alanlarını doldurman yeterli; uygulama üniteleri ders ve sınıfa göre gruplar.
+
+Bir ünitenin öğrenciye açık olması için iki şart vardır: paketinde **Konu anlatımı** yetkisi açık olmalı ve ünite o pakete açılmış olmalı. Sunucu, istenen konunun öğrencinin açık bir ünitesine ait olduğunu her istekte kontrol eder.
+
+### Yetkilerim (`/yetkilerim`)
+
+Öğrenci paketini, kalan süresini, bugünkü hakkını, açık ve kilitli özellikleri ve tüm üniteleri kilit durumuyla görür. Kilitli bir özellik ya da ünite, onu açan paketi gösterir. Açık bir konuya tıklayınca uygulama o konu seçili olarak açılır.
+
 ### Paketler ve erişim (başlangıç değerleri; sonrasında yönetim panelinden)
 
 | | Standart | Pro |

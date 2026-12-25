@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { limited } from "@/lib/ratelimit";
 import { currentUser } from "@/lib/auth";
-import { consume, refund, type Purpose } from "@/lib/access";
+import { consume, getAccess, refund, type Purpose } from "@/lib/access";
+import { checkTopic } from "@/lib/units";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -68,6 +69,14 @@ export async function POST(req: Request) {
         }
       : { role: m.role, content: m.content },
   );
+
+  // Konu anlatımı: istenen konu öğrencinin paketinde açık bir üniteye ait olmalı.
+  if (purpose === "topic") {
+    const a = await getAccess(user);
+    const last = messages[messages.length - 1].content;
+    const bad = a.caps.topics ? await checkTopic(a, body?.topicId, last) : "Konu anlatımı paketinde yok.";
+    if (bad) return NextResponse.json({ code: "pro_required", message: bad }, { status: 402 });
+  }
 
   let charged: Awaited<ReturnType<typeof consume>> | null = null;
   if (isRetry) {
