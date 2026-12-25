@@ -215,7 +215,6 @@ export default async function Profil() {
           initial={{ name: p?.name || u.name, grade: p?.grade || "", goal: p?.goal || "", weeklyGoal: p?.weeklyGoal ? String(p.weeklyGoal) : "" }} email={u.email}
           prefs={{ lesson: prefs.lesson, late: prefs.late, email: prefs.email }} devices={devices} mail={mailConfigured()}
           parent={{ email: prefs.parentEmail || "", weekly: prefs.parentWeekly, token: prefs.parentToken }} hasSchedule={!!r} />
-        <form method="post" action="/api/auth/logout" className="pf-out"><button className="btn ghost sm" type="submit">Çıkış yap</button></form>
       </section>
     </div></div>
   );

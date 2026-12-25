@@ -623,3 +623,40 @@ a.lesson-chip:hover{border-color:var(--board-2);color:var(--board)}
 @media(max-width:420px){.top .act .um-btn{padding:3px 8px 3px 3px}.um-av{width:24px;height:24px;font-size:14px}}
 .top .act .um-btn{color:inherit;font-family:inherit}
 @media(max-width:560px){.um-t{display:none}}
+/* Giriş / kayıt */
+.au{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100vh - 66px)}
+.au-board{position:relative;overflow:hidden;background:radial-gradient(ellipse at 30% 20%,#2f5546,#1a3529 70%);color:var(--chalk);display:grid;align-items:center;padding:48px;border-right:10px solid var(--wood)}
+.au-sym span{position:absolute;font:700 46px/1 Caveat,cursive;color:rgb(244 242 234 / .14)}
+.au-sym span:nth-child(1){left:8%;top:10%}.au-sym span:nth-child(2){right:12%;top:14%}.au-sym span:nth-child(3){left:10%;bottom:12%}
+.au-sym span:nth-child(4){right:10%;bottom:20%}.au-sym span:nth-child(5){left:46%;top:6%}.au-sym span:nth-child(6){right:34%;bottom:6%}
+.au-side{position:relative;max-width:420px;margin:0 auto;display:grid;gap:18px}
+.au-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.au-logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--board-2);border:2px solid var(--wood);font:700 22px/1 Caveat,cursive;font-style:normal;color:var(--hl)}
+.au-side h2{font-size:clamp(28px,3vw,38px)}
+.au-side ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.au-side li{display:flex;gap:10px;align-items:flex-start;color:var(--chalk-dim);font-size:16px}
+.au-side li::before{content:"✓";flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgb(255 217 87 / .18);color:var(--hl);font-size:13px;font-weight:700}
+.au-mini{margin-top:10px;background:var(--wood);padding:10px;border-radius:12px;transform:rotate(-1.5deg);box-shadow:0 18px 40px rgb(0 0 0 / .35)}
+.au-mini{display:grid;gap:4px}
+.au-mini .ln{display:block;background:#1d3a2e;padding:4px 14px;font:700 26px/1.3 Caveat,cursive;color:var(--chalk)}
+.au-mini .ln:first-child{border-radius:6px 6px 0 0;padding-top:12px}
+.au-mini .ln.y{color:var(--hl)}
+.au-mini .q{display:flex;justify-content:space-between;align-items:center;background:#fff;color:var(--ink);border-radius:0 0 6px 6px;padding:8px 14px;font-weight:700;font-size:14px}
+.au-mini .q b{background:var(--ok);color:#fff;border-radius:8px;padding:2px 12px}
+.au-form{display:grid;align-items:center;padding:48px 24px}
+.au-in{width:100%;max-width:420px;margin:0 auto}
+.au-in h1{font-size:clamp(28px,3vw,36px);margin-bottom:6px}
+.au-in .lead{color:var(--mute);margin:0 0 24px}
+.form select{font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid var(--board);outline-offset:1px;border-color:var(--board)}
+.pw{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.pw:focus-within{outline:2px solid var(--board);outline-offset:1px;border-color:var(--board)}
+.form .pw input{flex:1;border:0!important;outline:none!important;border-radius:0;min-height:46px}
+.pw button{font:inherit;font-size:13px;font-weight:650;color:var(--board);background:none;border:0;border-left:1px solid var(--line);padding:0 14px;cursor:pointer}
+.pw-meter{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;color:var(--mute)}
+.pw-meter i{flex:1;height:5px;border-radius:3px;background:#ece8df;position:relative;overflow:hidden}
+.pw-meter i::after{content:"";position:absolute;inset:0;border-radius:3px;transform-origin:left;transform:scaleX(0);transition:transform .2s,background .2s}
+.pw-meter i.l1::after{transform:scaleX(.25);background:var(--accent)}.pw-meter i.l2::after{transform:scaleX(.6);background:#c48a12}.pw-meter i.l3::after{transform:scaleX(1);background:var(--ok)}
+.pw-meter em{font-style:normal;min-width:110px;text-align:right}
+@media (max-width:900px){.au{grid-template-columns:1fr}.au-board{display:none}.au-form{padding:32px 20px}}
+.au-mini{gap:0}

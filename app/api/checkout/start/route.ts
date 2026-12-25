@@ -18,9 +18,8 @@ export async function POST(req: Request) {
   const name = String(f.get("name") || "").trim(), surname = String(f.get("surname") || "").trim();
   const gsm = String(f.get("gsm") || "").replace(/[^\d+]/g, "");
   const city = String(f.get("city") || "").trim(), address = String(f.get("address") || "").trim();
-  const tc = String(f.get("tc") || "").replace(/\D/g, "");
   const err = !name || !surname ? "Ad ve soyadını yaz." : gsm.length < 10 ? "Telefon numaranı yaz." : !city || address.length < 5 ? "Fatura adresini yaz."
-    : tc && tc.length !== 11 ? "T.C. kimlik numarası 11 haneli olmalı." : !f.get("agree") ? "Mesafeli satış sözleşmesini onayla." : "";
+    : !f.get("agree") ? "Mesafeli satış sözleşmesini onayla." : "";
   if (err) return back(req, `/odeme/${planId}`, { hata: err });
 
   const paymentId = randomUUID();
@@ -37,7 +36,7 @@ export async function POST(req: Request) {
     buyer: {
       id: user.id, name, surname, email: user.email,
       gsmNumber: gsm.startsWith("+") ? gsm : `+90${gsm.replace(/^0/, "")}`,
-      identityNumber: tc || "11111111111", // iyzico dijital ürünlerde TCKN zorunlu değilse bu değer kabul ediliyor; mağaza ayarını iyzico ile teyit et
+      identityNumber: "11111111111", // TCKN alınmıyor; iyzico dijital ürünlerde bu yer tutucuyu kabul ediyor (canlıya geçmeden mağaza ayarını iyzico ile teyit et)
       address, city, ip: clientIp(req),
     },
   });

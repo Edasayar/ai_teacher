@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               ) : (
                 <>
                   <Link className="btn ghost" href="/giris">Giriş yap</Link>
-                  <Link className="btn red" href="/kayit">Ücretsiz dene</Link>
+                  <Link className="btn red" href="/kayit">Üye ol</Link>
                 </>
               )}
             </div>

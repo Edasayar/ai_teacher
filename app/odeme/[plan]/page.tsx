@@ -28,10 +28,7 @@ export default async function Odeme({ params, searchParams }: { params: Promise<
               <label>Soyad<input type="text" name="surname" defaultValue={rest.join(" ")} required autoComplete="family-name" /></label>
             </div>
             <label>Cep telefonu<input type="tel" name="gsm" placeholder="05xx xxx xx xx" required autoComplete="tel" /></label>
-            <div className="row2">
-              <label>Şehir<input type="text" name="city" required autoComplete="address-level1" /></label>
-              <label>T.C. kimlik no (isteğe bağlı)<input type="text" name="tc" inputMode="numeric" maxLength={11} /></label>
-            </div>
+            <label>Şehir<input type="text" name="city" required autoComplete="address-level1" /></label>
             <label>Fatura adresi<textarea name="address" required autoComplete="street-address" /></label>
             <label className="check"><input type="checkbox" name="agree" required />
               <span><Link href="/mesafeli-satis" target="_blank">Mesafeli satış sözleşmesini</Link> ve <Link href="/iade" target="_blank">iptal ve iade koşullarını</Link> okudum, onaylıyorum.</span></label>
