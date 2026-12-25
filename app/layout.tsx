@@ -15,8 +15,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="tr">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Schibsted+Grotesk:wght@400;600;700&display=swap" />
+        <link rel="preload" href="/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>
         <header className="top">
@@ -38,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </>
               ) : (
                 <>
-                  <Link className="btn ghost" href="/giris">Giriş yap</Link>
+                  <Link className="btn ghost login" href="/giris">Giriş yap</Link>
                   <Link className="btn red" href="/kayit">Üye ol</Link>
                 </>
               )}
