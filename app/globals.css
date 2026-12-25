@@ -604,3 +604,22 @@ a.lesson-chip:hover{border-color:var(--board-2);color:var(--board)}
 .wall-ticker em{font-style:normal;font-size:12px;font-weight:700;background:var(--board);color:var(--hl);border-radius:999px;padding:3px 9px}
 @keyframes ticker{to{transform:translateX(-50%)}}
 @media (max-width:560px){.wall{padding-top:64px}.wall-sym span{font-size:26px!important;opacity:.4}.wall-points li{min-width:0;flex:1 1 100%}}
+/* Üst çubuk hesap menüsü */
+.um{position:relative}
+.top .act .um-btn{gap:8px;padding:4px 10px 4px 4px}
+.um-av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--board-2);border:1.5px solid var(--wood);color:var(--hl);font:700 16px/1 Caveat,cursive}
+.um-car{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.75;transition:transform .15s}
+.um-btn[aria-expanded=true] .um-car{transform:rotate(225deg) translate(-2px,-1px)}
+.um-menu{position:absolute;right:0;top:calc(100% + 10px);min-width:240px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgb(0 0 0 / .22);padding:8px;display:grid;gap:2px;z-index:50;animation:umIn .14s ease-out}
+@keyframes umIn{from{opacity:0;transform:translateY(-4px)}}
+.um-who{display:grid;padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.um-who b{font-size:15px}.um-who span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.um-menu a,.um-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;text-decoration:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px;border:0;background:none;cursor:pointer}
+.um-menu a:hover,.um-menu button:hover,.um-menu a:focus-visible,.um-menu button:focus-visible{background:#f3f0ea;outline:none}
+.um-menu form{margin:4px 0 0;padding-top:4px;border-top:1px solid var(--line)}
+.um-menu form button{color:var(--accent-2)}
+.um-admin{display:none!important}
+@media(max-width:760px){.um-admin{display:flex!important}}
+@media(max-width:420px){.top .act .um-btn{padding:3px 8px 3px 3px}.um-av{width:24px;height:24px;font-size:14px}}
+.top .act .um-btn{color:inherit;font-family:inherit}
+@media(max-width:560px){.um-t{display:none}}

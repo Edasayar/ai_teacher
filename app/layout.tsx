@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { currentUser } from "@/lib/auth";
 import { SITE_NAME } from "@/lib/config";
+import UserMenu from "./components/UserMenu";
 
 export const metadata: Metadata = {
   title: `${SITE_NAME} · Tahtada anlatan yapay zekâ özel ders öğretmeni`,
@@ -32,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user ? (
                 <>
                   {user.isAdmin && <Link className="btn ghost" href="/yonetim/paketler">Yönetim</Link>}
-                  <Link className="btn ghost me" href="/profil">Profilim</Link>
+                  <UserMenu name={user.name} email={user.email} isAdmin={!!user.isAdmin} />
                   <a className="btn red" href="/uygulama">Uygulamayı aç</a>
                 </>
               ) : (
