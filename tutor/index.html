@@ -549,7 +549,7 @@ function parseJSON(text) {
   try { return JSON.parse(fixed); } catch { return JSON.parse(raw); }
 }
 
-const TIMEOUT_MS = 60000;
+const TIMEOUT_MS = 180000;   // fotoğraflı sorularda en güçlü model 1–2 dakika düşünebilir
 /** Claude'a sorar, cevabı onarır; kullanılamazsa hatayı söyleyip bir kez daha dener. */
 async function askClaude(prompt, opts, existingIds, isAsk, prefix, allowPhoto) {
   let err = "";

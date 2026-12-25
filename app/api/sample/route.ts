@@ -8,9 +8,10 @@ import { levelNote } from "@/lib/profile";
 import { record } from "@/lib/history";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
-const client = new Anthropic(); // ANTHROPIC_API_KEY ortam değişkeninden okunur
+// ANTHROPIC_API_KEY ortam değişkeninden okunur. Bağlantı koparsa iki kez yeniden dener.
+const client = new Anthropic({ timeout: 4 * 60_000, maxRetries: 2 });
 
 // Sayfadaki "modelTier" değerlerinin hangi modele gideceği (.env.local ile değiştirilebilir)
 const MODELS: Record<string, string> = {
@@ -101,7 +102,8 @@ export async function POST(req: Request) {
   try {
     // Hazır ders herkes için hazırlanır; diğer isteklerde öğrencinin sınıfı/hedefi kısa bir not olarak eklenir.
     const note = preparing ? null : await levelNote(user.id).catch(() => null);
-    const msg = await client.messages.create({ model: MODELS[tier], max_tokens: 8000, messages: params, ...(note ? { system: note } : {}) });
+    // Cevap akış halinde alınır: uzun düşünmede bağlantı sessiz kalıp ağ tarafından kesilmesin.
+    const msg = await client.messages.stream({ model: MODELS[tier], max_tokens: 8000, messages: params, ...(note ? { system: note } : {}) }).finalMessage();
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     // Geçmişe kaydet (soru, benzer soru, canlı konu anlatımı). Kayıt hatası cevabı engellemez.
     let historyId: string | undefined;
@@ -118,6 +120,12 @@ export async function POST(req: Request) {
     if (charged && charged.ok) await refund(user, purpose, charged.access.plan === "trial").catch(() => {});
     const status = e instanceof Anthropic.APIError ? e.status : 500;
     if (status === 429) return NextResponse.json({ code: "rate_limited", message: "Yapay zekâ servisi yoğun." }, { status: 429 });
+    if (e instanceof Anthropic.APIConnectionError) {
+      console.error("Anthropic bağlantı hatası:", (e as Error).message);
+      return NextResponse.json({ code: "network", message: "Yapay zekâ servisine bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene; hakkın düşmedi." }, { status: 503 });
+    }
+    if (status === 401) return NextResponse.json({ code: "error", message: "Yapay zekâ API anahtarı geçersiz (.env.local)." }, { status: 502 });
+    if (status === 529 || status === 503) return NextResponse.json({ code: "rate_limited", message: "Yapay zekâ servisi şu an yoğun, biraz sonra tekrar dene; hakkın düşmedi." }, { status: 503 });
     console.error("Anthropic hatası:", e);
     return NextResponse.json({ code: "error", message: "Yapay zekâ isteği başarısız oldu." }, { status: 502 });
   }
