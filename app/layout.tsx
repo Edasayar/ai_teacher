@@ -22,6 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="wrap">
             <Link href="/" className="logo"><i>a²</i>{SITE_NAME}</Link>
             <nav aria-label="Site">
+              <Link href="/#dersler">Dersler</Link>
               <Link href="/#nasil">Nasıl çalışır</Link>
               <Link href="/#ozellikler">Özellikler</Link>
               <Link href="/paketler">Paketler</Link>
