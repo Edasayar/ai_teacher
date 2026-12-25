@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { consume, getAccess, refund, type Purpose } from "@/lib/access";
 import { checkTopic, getTopic, promptMatches } from "@/lib/units";
 import { levelNote } from "@/lib/profile";
+import { record } from "@/lib/history";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -102,7 +103,16 @@ export async function POST(req: Request) {
     const note = preparing ? null : await levelNote(user.id).catch(() => null);
     const msg = await client.messages.create({ model: MODELS[tier], max_tokens: 8000, messages: params, ...(note ? { system: note } : {}) });
     const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    return NextResponse.json({ text, truncated: msg.stop_reason === "max_tokens",
+    // Geçmişe kaydet (soru, benzer soru, canlı konu anlatımı). Kayıt hatası cevabı engellemez.
+    let historyId: string | undefined;
+    if (!preparing && purpose !== "ask" && msg.stop_reason !== "max_tokens") {
+      try {
+        const t = purpose === "topic" ? await getTopic(body?.topicId) : null;
+        historyId = await record(user.id, { kind: purpose, text, prompt: messages[messages.length - 1].content, image: images[0] || null,
+          topic: t ? { unit: t.unit, title: t.topic, subject: t.subject } : null }, isRetry);
+      } catch (e) { console.error("Geçmiş kaydedilemedi:", e); }
+    }
+    return NextResponse.json({ text, truncated: msg.stop_reason === "max_tokens", historyId,
       access: charged && charged.ok ? charged.access : undefined });
   } catch (e) {
     if (charged && charged.ok) await refund(user, purpose, charged.access.plan === "trial").catch(() => {});

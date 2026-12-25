@@ -42,6 +42,21 @@ Yayındaki dersi öğrenci açtığında kayıtlı ders oynatılır: yapay zekâ
 
 Öğrencinin tek sayfalık paneli: ad, sınıf ve hedef sınav; bu hafta kalan hak, haftanın dersleri, seri ve toplam çalışma; son 8 haftanın soru grafiği; paket ve yetkiler özeti; bilgileri ve şifreyi değiştirme, ödeme geçmişi. Sınıf ve hedef yapay zekâya kısa bir not olarak gider (anlatım seviyeye göre ayarlanır; hazır derslere eklenmez); uygulamada konu anlatımları hedef sınavla açılır. Eski `/hesap` adresi buraya yönlendirir.
 
+### Geçmişim, zayıf konular, rozetler
+
+- **Geçmişim (`/gecmis`):** Çözdürülen her soru, benzer soru ve canlı konu anlatımı (yapay zekânın cevabı ve varsa fotoğrafı) saklanır; öğrenci arama ve filtrelerle bulup **tahtada yeniden izler** (`/uygulama?gecmis=ID`). Yeniden izleme yapay zekâya gitmez, hak düşmez. Öğrenci başına son 300 kayıt tutulur.
+- **Zayıf konular:** Yapay zekâ her soruya ders ve konu etiketi ekler; tahta yoklama sorularının ilk denemedeki sonucunu ve araya girmeleri bildirir. Profilde ders bazında başarı ve zorlanılan konular (son 90 gün) görünür.
+- **Rozetler:** 14 rozet (ilk soru, 10/50/100/250 soru, fotoğraflı soru, konu anlatımı, seri, yoklama başarısı, farklı dersler, çalışma günü). Kazanılan rozet kalıcıdır.
+- **Hedef ve geri sayım:** Öğrenci haftalık soru hedefi koyar; hedef sınavına kalan gün profilde görünür. Sınav tarihleri Yönetim › Ayarlar'dan güncellenir (2027: LGS 13 Haziran, TYT 19 Haziran, AYT 20 Haziran).
+
+### Veli, bildirimler, KVKK
+
+- **Veli bağlantısı:** Öğrenci Profilim › Veli bölümünden giriş gerektirmeyen salt okunur bir rapor bağlantısı (`/veli/...`) oluşturur, yeniler ya da kapatır. Soru içerikleri gösterilmez.
+- **Haftalık veli e-postası:** Veli e-postası eklenip onaylanırsa her pazartesi 09:00'dan sonra geçen haftanın özeti gider (e-postada abonelikten çıkma bağlantısı var).
+- **Hatırlatmalar:** Ders saatinden 10 dakika önce ve (çalışılmadıysa) 1,5 saat sonra; tarayıcı bildirimi (her cihazda ayrı açılır) ve/veya e-posta. Zamanlayıcı sunucuyla birlikte çalışır (`instrumentation.ts`).
+- **E-posta ayarı:** `.env.local` dosyasına `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. Ayarlı değilse e-postalar `.data/outbox` klasörüne yazılır. Yönetim › Ayarlar'dan deneme e-postası gönderilebilir.
+- **Verilerim:** Öğrenci verilerini JSON olarak indirir; şifre ve "SİL" onayıyla hesabını siler (ödeme kayıtları yasal saklama için alıcı bilgisiyle kalır).
+
 ### Haftalık soru hakkı ve ders programı
 
 - **Haftalık hak:** Soru hakkı haftalıktır (pazartesi 00:00, Türkiye saati). Öğrenci istediği gün kullanır. Başlangıç: Standart 40, Pro 80 soru/hafta (yönetim panelinden değişir).

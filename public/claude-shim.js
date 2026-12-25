@@ -51,12 +51,20 @@
       if (!res.ok) throw err(data.code || "error", data.message || "Yapay zekâ isteği başarısız oldu.");
       if (data.access) window.dispatchEvent(new CustomEvent("aio-access", { detail: data.access }));
       if (typeof opts.onText === "function") opts.onText({ text: data.text, delta: data.text });
-      return { text: data.text, truncated: !!data.truncated };
+      return { text: data.text, truncated: !!data.truncated, historyId: data.historyId };
     }
     sample.limits = async () => ({ images: true, webSearch: false });
     sample.json = async (input, opts) => JSON.parse((await sample(input, opts)).text);
     return sample;
   }
+
+  /* ---------------- Öğrenme kaydı: yoklama sonuçları ve araya girmeler ---------------- */
+  // Tahta, ders sırasındaki olayları buradan bildirir (geçmiş ve zayıf konu analizi için). Hata olursa sessizce geçer.
+  window.aioTrack = (ev) => {
+    try {
+      fetch("/api/history/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ev), keepalive: true }).catch(() => {});
+    } catch {}
+  };
 
   /* ---------------- tts: öğretmenin sesi ---------------- */
   function makeTts() {

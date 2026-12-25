@@ -94,6 +94,74 @@ ALTER TABLE plans ADD COLUMN IF NOT EXISTS schedule_only BOOLEAN NOT NULL DEFAUL
 ALTER TABLE plans ADD COLUMN IF NOT EXISTS streak_bonus INT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS grade TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS goal TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS weekly_goal INTEGER;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_email TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_token TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_weekly BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS notify JSONB NOT NULL DEFAULT '{}';
+CREATE UNIQUE INDEX IF NOT EXISTS users_parent_token ON users(parent_token);
+-- Soru geçmişi: yapay zekânın cevabı olduğu gibi saklanır, tahtada yeniden oynatılır (yapay zekâ çağrısı ve hak harcamadan).
+CREATE TABLE IF NOT EXISTS history (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,              -- solve | practice | topic
+  subject    TEXT,
+  topic      TEXT,
+  unit       TEXT,
+  question   TEXT NOT NULL DEFAULT '',
+  answer     TEXT,
+  content    TEXT NOT NULL,
+  image      TEXT,                       -- base64 (fotoğraflı soru)
+  image_type TEXT,
+  ok         BOOLEAN NOT NULL DEFAULT TRUE,
+  quiz_right INTEGER NOT NULL DEFAULT 0,
+  quiz_wrong INTEGER NOT NULL DEFAULT 0,
+  asks       INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS history_user ON history(user_id, created_at DESC);
+-- Yoklama sorularının ilk denemedeki sonucu (zayıf konu analizi için)
+CREATE TABLE IF NOT EXISTS quiz_log (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  history_id TEXT,
+  subject    TEXT,
+  topic      TEXT,
+  kind       TEXT,
+  first_try  BOOLEAN NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS quiz_log_user ON quiz_log(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS push_subs (
+  endpoint   TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  keys       JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS user_badges (
+  user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code      TEXT NOT NULL,
+  earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, code)
+);
+-- Gönderilen hatırlatma ve e-postalar (aynı şey iki kez gitmesin)
+CREATE TABLE IF NOT EXISTS sent_log (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind    TEXT NOT NULL,
+  ref     TEXT NOT NULL,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, kind, ref)
+);
+-- Hesap silinince ödeme kayıtları yasal saklama süresi için kalır (kullanıcı bağı kopar, alıcı bilgisi kayıtta tutulur).
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS buyer_name TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS buyer_email TEXT;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.referential_constraints WHERE constraint_name = 'payments_user_id_fkey' AND delete_rule = 'CASCADE') THEN
+    ALTER TABLE payments DROP CONSTRAINT payments_user_id_fkey;
+    ALTER TABLE payments ALTER COLUMN user_id DROP NOT NULL;
+    ALTER TABLE payments ADD CONSTRAINT payments_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
 ALTER TABLE plans ADD COLUMN IF NOT EXISTS schedule_days INTEGER NOT NULL DEFAULT 5;
 -- Öğrencinin ders programı: slots = [{"d":1,"t":"19:00"}] (d: 1 Pazartesi … 7 Pazar)
 CREATE TABLE IF NOT EXISTS schedules (

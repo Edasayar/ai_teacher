@@ -146,3 +146,14 @@ export function icsFor(s: Schedule, site: string, url: string) {
   lines.push("END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";
 }
+
+/** Belirli bir haftada programdaki derslerden kaçı yapıldı (veli raporu için). Program yoksa null. */
+export async function weekDone(userId: string, ws: string): Promise<{ done: number; total: number } | null> {
+  const s = await getSchedule(userId);
+  if (!s || !s.slots.length) return null;
+  const created = todayTR(new Date(s.createdAt));
+  const due = s.slots.map((x) => addDays(ws, x.d - 1)).filter((d) => d >= created && d <= todayTR());
+  if (!due.length) return null;
+  const att = (await attendedDays([userId], ws, addDays(ws, 6))).get(userId) || new Set<string>();
+  return { done: due.filter((d) => att.has(d)).length, total: due.length };
+}

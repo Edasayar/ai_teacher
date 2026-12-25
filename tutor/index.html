@@ -303,8 +303,9 @@ const QUIZ_RULES_TEXT = `Öğrenciyi düşündür: 1–2 kilit adımda sonucu se
 const SOLVE_PROMPT = `${TEACHER} Öğrencinin gönderdiği soruyu, tahtanın başında anlatır gibi adım adım çözeceksin.
 
 Yalnızca şu biçimde geçerli bir JSON döndür, başka hiçbir şey yazma:
-{"question_text":"...","work":"...","answer":"...","steps":[{"say":"...","board":[...]}]}
+{"question_text":"...","ders":"...","konu":"...","work":"...","answer":"...","steps":[{"say":"...","board":[...]}]}
 
+- ders: sorunun dersi; şunlardan biri: Matematik, Geometri, Fizik, Kimya, Biyoloji, Fen Bilimleri, Türkçe, Edebiyat, Tarih, İnkılap Tarihi, Coğrafya, Felsefe, Din Kültürü, İngilizce, Diğer. konu: kısa konu adı ("Üslü ifadeler", "Paragrafta ana düşünce" gibi).
 - question_text: Soru görselle geldiyse sorunun metnini ve şıklarını aynen yaz, şekil varsa kısaca tarif et. Okunamayan yer için [okunamadı] yaz, tahmin etme.
 - work: Öğrencinin görmeyeceği kısa çözümün ve kontrolün (sayısalda ters işlemle ya da ikinci bir yoldan; sözelde her şıkkı tek tek eleyerek). Kontrol tutmazsa yeniden çöz.
 - answer: Doğru şıkkın harfi, şık yoksa sonuç.
@@ -324,8 +325,9 @@ ${COMMANDS}`;
 const PRACTICE_PROMPT = `${TEACHER} Öğrenciyle az önce aşağıdaki soruyu çözdünüz (ya da bu konuyu işlediniz). Şimdi aynı ders, aynı konu ve aynı beceriyi ölçen, aynı sınav düzeyinde (LGS, TYT ya da AYT tarzında) ama sayıları, metni ve bağlamı farklı YENİ bir soru yaz ve çözümünü hazırla. Öğrenci önce kendi çözecek, sonra çözüme beraber bakacaksınız.
 
 Yalnızca şu biçimde geçerli bir JSON döndür, başka hiçbir şey yazma:
-{"question_text":"...","figure":[...],"options":["...","...","...","..."],"correct":0,"work":"...","steps":[{"say":"...","board":[...]}]}
+{"question_text":"...","ders":"...","konu":"...","figure":[...],"options":["...","...","...","..."],"correct":0,"work":"...","steps":[{"say":"...","board":[...]}]}
 
+- ders ve konu: önceki sorunun dersi ve konusu (ders şunlardan biri: Matematik, Geometri, Fizik, Kimya, Biyoloji, Fen Bilimleri, Türkçe, Edebiyat, Tarih, İnkılap Tarihi, Coğrafya, Felsefe, Din Kültürü, İngilizce, Diğer).
 - question_text: Sorunun metni (paragraf, öncül ya da tablo dahil); şıkları BURAYA yazma. Formülleri $...$ arasına yaz ($3x + 7$ gibi). Net olsun; tablo gerekiyorsa satırları alt alta düz metinle yaz.
 - figure: Soruda şekil gerekiyorsa yalnızca draw komutları; gerekmiyorsa boş dizi.
 - options: LGS düzeyindeyse tam 4 şık (A–D), TYT/AYT düzeyindeyse tam 5 şık (A–E). Formül içerenleri LaTeX ile yaz. Yanlış şıklar sık yapılan hatalardan ya da güçlü çeldiricilerden gelsin. correct: doğru şıkkın sırası (0'dan başlar).
@@ -476,9 +478,10 @@ async function askClaude(prompt, opts, existingIds, isAsk, prefix, allowPhoto) {
     const input = attempt ? `${prompt}\n\n(Önceki cevabın kullanılamadı: ${err}. Yalnızca geçerli JSON döndür.)` : prompt;
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-    let obj;
+    let obj, hid;
     try {
       const r = await sample(input, { ...opts, cache: false, signal: ctl.signal, retry: attempt > 0 });
+      hid = r.historyId;
       obj = parseJSON(r.text);
     } catch (e) {
       if (ctl.signal.aborted) throw new Error("Öğretmen çok uzun süre cevap vermedi.");
@@ -487,7 +490,7 @@ async function askClaude(prompt, opts, existingIds, isAsk, prefix, allowPhoto) {
       continue;
     } finally { clearTimeout(timer); }
     err = sanitize(obj, existingIds, isAsk, prefix, allowPhoto);
-    if (!err) return obj;
+    if (!err) { if (hid) obj.__hid = hid; return obj; }
   }
   throw new Error("Öğretmen geçerli bir cevap üretemedi (" + err + ").");
 }
@@ -753,10 +756,17 @@ function showQuiz(q) {
   $("quiz").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+/** Ders olaylarını (yoklama sonucu, araya girme) geçmiş ve zayıf konu analizi için bildirir. */
+function track(ev) {
+  if (!lesson || typeof window.aioTrack !== "function") return;
+  window.aioTrack({ hid: lesson.hid || null, ...(lesson.hid ? {} : { subject: lesson.subject || null, topic: lesson.topicTitle || null }), ...ev });
+}
+
 function answerQuiz(q, i, btn) {
   if (activeQuiz !== q) return;
   const right = i === q.correct;
   q.tries++;
+  if (q.tries === 1) track({ type: "quiz", right, kind: q.kind || "check" });
   $("opts").querySelectorAll("button").forEach(b => b.disabled = true);
   btn.classList.add(right ? "ok" : "no");
   const fb = $("quizFb");
@@ -810,20 +820,23 @@ function preparePractice() {
   const base = lesson;
   const data = { onceki_soru: base.question_text || questionNote, onceki_cozum: base.work };
   const promise = askClaude(PRACTICE_PROMPT + "\n\nVERİ:\n" + JSON.stringify(data), { modelTier: "complex", purpose: "practice" }, [], false, "p", false)
-    .then(o => {
-      const q = cleanQuiz({ options: o.options, correct: o.correct }, null);
-      if (!q || (q.options.length !== 4 && q.options.length !== 5) || !String(o.question_text || "").trim()) throw new Error("Benzer soru hazırlanamadı.");
-      const figure = (Array.isArray(o.figure) ? o.figure : []).filter(op => op && op.op === "draw" && okPoints(op.points));
-      q.kind = "practice"; q.question = "Önce sen çöz: cevabın hangisi?";
-      return {
-        question_text: String(o.question_text).trim(), card: String(o.question_text).trim(), practice: true,
-        work: o.work, answer: LETTERS[q.correct], image: null,
-        steps: [{ say: "Şimdi benzer bir soru sorayım. Önce sen çöz, sonra beraber bakalım. Soruyu dikkatlice oku, hazır olunca cevabını seç.", board: figure, quiz: q },
-                ...o.steps.map(st => ({ say: st.say, board: st.board }))],
-      };
-    });
+    .then(practiceLesson);
   promise.catch(() => {});
   practiceJob = { forLesson: base, promise };
+}
+
+/** Benzer soru cevabından oynatılacak dersi kurar (geçmişten yeniden izlemede de kullanılır). */
+function practiceLesson(o) {
+  const q = cleanQuiz({ options: o.options, correct: o.correct }, null);
+  if (!q || (q.options.length !== 4 && q.options.length !== 5) || !String(o.question_text || "").trim()) throw new Error("Benzer soru hazırlanamadı.");
+  const figure = (Array.isArray(o.figure) ? o.figure : []).filter(op => op && op.op === "draw" && okPoints(op.points));
+  q.kind = "practice"; q.question = "Önce sen çöz: cevabın hangisi?";
+  return {
+    question_text: String(o.question_text).trim(), card: String(o.question_text).trim(), practice: true, hid: o.__hid || null,
+    work: o.work, answer: LETTERS[q.correct], image: null,
+    steps: [{ say: "Şimdi benzer bir soru sorayım. Önce sen çöz, sonra beraber bakalım. Soruyu dikkatlice oku, hazır olunca cevabını seç.", board: figure, quiz: q },
+            ...o.steps.map(st => ({ say: st.say, board: st.board }))],
+  };
 }
 
 async function offerPractice() {
@@ -888,6 +901,7 @@ async function sendMsg(text) {
   $("send").disabled = true;
   talkStatus("Öğretmen düşünüyor");
   askN++;
+  track({ type: "ask" });
   const prefix = `q${askN}_`;
   const sofar = lesson.steps.slice(0, current + 1);
   const ids = sofar.flatMap(s => s.board.filter(o => o.op === "write").map(o => o.id));
@@ -941,19 +955,24 @@ async function solve() {
   try {
     const prompt = SOLVE_PROMPT + (image ? PHOTO_COMMANDS : "") + "\n\n" + (image ? "Soru ekteki fotoğrafta." : "") + (questionNote ? `\nÖğrencinin yazdığı: ${questionNote}` : "");
     const o = await askClaude(prompt, { modelTier: "complex", purpose: "solve", ...(image ? { images: [image.blob] } : {}) }, [], false, "w", !!image);
-    lesson = { question_text: String(o.question_text || questionNote), work: o.work, answer: o.answer, steps: o.steps.map(s => ({ say: s.say, board: s.board, ...(s.quiz ? { quiz: { ...s.quiz, kind: "check" } } : {}) })),
-      image: image ? { ...image } : null };
-    askN = 0; thread = [];
-    $("empty")?.remove();
-    $("under").hidden = false;
-    $("work").textContent = lesson.work;
-    if (image && lesson.question_text) { $("read").hidden = false; $("read").innerHTML = `<b>Okunan soru:</b> ${mixedLines(lesson.question_text)}`; }
-    setBusy(false, "");
-    runFrom(0);
+    playSolve(o, image ? { ...image } : null, questionNote);
   } catch (e) {
     setBusy(false, "");
     showErr(e);
   }
+}
+
+/** Çözüm cevabını tahtada oynatır (geçmişten yeniden izlemede de kullanılır). */
+function playSolve(o, img, note) {
+  lesson = { question_text: String(o.question_text || note || ""), work: o.work, answer: o.answer, hid: o.__hid || null,
+    steps: o.steps.map(s => ({ say: s.say, board: s.board, ...(s.quiz ? { quiz: { ...s.quiz, kind: "check" } } : {}) })), image: img };
+  askN = 0; thread = [];
+  $("empty")?.remove();
+  $("under").hidden = false;
+  $("work").textContent = lesson.work;
+  if (img && lesson.question_text) { $("read").hidden = false; $("read").innerHTML = `<b>Okunan soru:</b> ${mixedLines(lesson.question_text)}`; }
+  setBusy(false, "");
+  runFrom(0);
 }
 
 function setBusy(on, msg) {
@@ -1021,6 +1040,41 @@ function renderUnits() {
 $("subjSel").addEventListener("change", () => { subjSel = $("subjSel").value; store.set("aio-subj", subjSel); renderUnits(); });
 
 // /uygulama?konu=12 → Konu sekmesini açar ve o konuyu işaretler (başlatmak için öğrenci tıklar; ses bir dokunuş ister).
+/** /uygulama?gecmis=ID: geçmişteki bir dersi yapay zekâya sormadan tahtada yeniden oynatır. */
+let urlHistDone = false;
+async function pickHistoryFromUrl() {
+  if (urlHistDone) return;
+  urlHistDone = true;
+  const id = new URLSearchParams(location.search).get("gecmis");
+  if (!id) return;
+  pause(); closeTalk(); hideQuiz();
+  setBusy(true, "Ders açılıyor…");
+  try {
+    const r = await fetch(`/api/history/${encodeURIComponent(id)}`, { cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || "Ders açılamadı.");
+    let img = null;
+    if (d.image) {
+      const bin = atob(d.image), arr = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+      const blob = new Blob([arr], { type: d.imageType || "image/jpeg" });
+      const bmp = await createImageBitmap(blob);
+      img = { blob, url: URL.createObjectURL(blob), w: bmp.width, h: bmp.height };
+    }
+    const o = parseJSON(d.content);
+    const err = sanitize(o, [], false, d.kind === "practice" ? "p" : "w", !!img);
+    if (err) throw new Error("Bu ders tahtada açılamadı.");
+    o.__hid = d.id;
+    if (d.kind === "practice") {
+      lesson = practiceLesson(o); askN = 0; thread = [];
+      $("empty")?.remove(); $("under").hidden = false; $("work").textContent = lesson.work; $("read").hidden = true;
+      setBusy(false, ""); runFrom(0);
+    } else if (d.kind === "topic") playTopic(d.unit || "", d.topic || "", o, { hid: d.id, subject: d.subject });
+    else playSolve(o, img, d.question);
+    $("status").className = "status"; $("status").textContent = "Geçmişten açıldı · soru hakkından düşmez.";
+  } catch (e) { setBusy(false, ""); showErr(e); }
+}
+
 let urlTopicDone = false;
 function pickTopicFromUrl() {
   if (urlTopicDone) return;
@@ -1063,11 +1117,11 @@ async function startTopic(u, t) {
     }
     if (!o) o = await askClaude(TOPIC_PROMPT(u.title, t.title, { exam: u.exam, subject: u.subject }),
       { modelTier: "complex", purpose: "topic", ...(t.id != null ? { topicId: t.id } : {}) }, [], false, "w", false);
-    playTopic(u.title, t.title, o);
+    playTopic(u.title, t.title, o, { hid: o.__hid || null, subject: u.subject });
   } catch (e) { setBusy(false, ""); showErr(e); }
 }
-function playTopic(unit, sub, o) {
-  lesson = { question_text: `${unit} – ${sub}`, work: o.work, answer: "-", topic: true, image: null,
+function playTopic(unit, sub, o, meta = {}) {
+  lesson = { question_text: `${unit} – ${sub}`, work: o.work, answer: "-", topic: true, image: null, hid: meta.hid || null, subject: meta.subject || null, topicTitle: sub,
     steps: o.steps.map(st => ({ say: st.say, board: st.board, ...(st.quiz ? { quiz: { ...st.quiz, kind: "check" } } : {}) })) };
   askN = 0; thread = [];
   $("empty")?.remove();
@@ -1154,7 +1208,7 @@ function renderAcct(a) {
   const streak = L && L.streak > 0 ? `<span class="ls streak">🔥 ${L.streak} hafta</span>` : "";
   $("acct").innerHTML = `<span>Merhaba ${esc(a.name)}</span><span>${esc(a.planName)}</span><span>${left}</span>${lessonTxt}${streak}<span class="sp"></span>
     ${a.plan !== "pro" ? `<a href="/paketler">${a.plan === "standard" ? "Pro'ya geç" : "Paket seç"}</a>` : ""}
-    <a href="/programim">Programım</a><a href="/yetkilerim">Yetkilerim</a><a href="/profil">Profilim</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
+    <a href="/programim">Programım</a><a href="/gecmis">Geçmişim</a><a href="/yetkilerim">Yetkilerim</a><a href="/profil">Profilim</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
   $("acct").hidden = false;
   topicsLocked = !a.topics;
   $("lock").hidden = !topicsLocked;
@@ -1163,7 +1217,7 @@ function renderAcct(a) {
   initPrep(a);
   if (Array.isArray(a.units)) {
     catalog = a.units; planNames = a.planNames || {};
-    if (!store.get("aio-exam") && ["LGS", "TYT", "AYT"].includes(a.goal)) examSel = a.goal; renderUnits(); pickTopicFromUrl();
+    if (!store.get("aio-exam") && ["LGS", "TYT", "AYT"].includes(a.goal)) examSel = a.goal; renderUnits(); pickTopicFromUrl(); pickHistoryFromUrl();
     // Konu anlatımı paketinde açıksa "Pro" etiketi gizlenir.
     const badge = $("tabT").querySelector(".pro"); if (badge) badge.hidden = !topicsLocked;
   }
