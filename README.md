@@ -22,7 +22,7 @@ Panelde Standart ya da Pro'yu seçip şunları düzenlersin: paket adı, fiyat, 
 
 ### Üniteler ve konular (`/yonetim/uniteler`)
 
-Konu anlatımı kataloğu **Sınav → Ders → Ünite → Konu** yapısındadır ve veritabanında durur. İlk açılışta LGS (Matematik, Fen Bilimleri, Türkçe, İnkılap Tarihi, Din Kültürü, İngilizce) ile TYT ve AYT derslerinin başlangıç üniteleri yüklenir (`lib/catalog-seed.ts`). Müfredat yıllara göre değişebileceği için yayına almadan önce gözden geçir.
+Konu anlatımı kataloğu **Sınav → Ders → Ünite → Konu** yapısındadır ve veritabanında durur. İlk açılışta LGS (Matematik, Fen Bilimleri, Türkçe, İnkılap Tarihi) ile TYT ve AYT derslerinin başlangıç üniteleri yüklenir (`lib/catalog-seed.ts`). Müfredat yıllara göre değişebileceği için yayına almadan önce gözden geçir.
 
 Panelde sınav sekmeleri, ders seçimi ve arama var. Ünite ve konu ekleyip silebilir, adlarını değiştirebilir, sıralayabilir ve yayından kaldırabilirsin. Her ünite için **hangi paketlerde açık** olduğunu seçersin; başlangıçta hepsi Pro'dadır. Yeni bir sınav ya da ders eklemek için ünitenin "Sınav" ve "Ders" alanlarını yazman yeterli.
 

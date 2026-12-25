@@ -49,25 +49,6 @@ export const CATALOG_SEED: SeedGroup[] = [
     ["Atatürk Dönemi Türk Dış Politikası", ["Dış politikanın ilkeleri", "Musul, Boğazlar ve Hatay meseleleri"]],
     ["Atatürk'ün Ölümü ve Sonrası", ["Atatürk'ün ölümü", "İkinci Dünya Savaşı ve Türkiye"]],
   ]},
-  { exam: "LGS", subject: "Din Kültürü ve Ahlak Bilgisi", grade: 8, units: [
-    ["Kader İnancı", ["Kader ve kaza", "İnsanın iradesi ve sorumluluğu"]],
-    ["Zekât ve Sadaka", ["Zekât ve sadaka ibadeti", "Toplumsal dayanışma"]],
-    ["Din ve Hayat", ["Din, birey ve toplum", "Dinin temel amaçları"]],
-    ["Hz. Muhammed'in Örnekliği", ["Hz. Muhammed'in ahlakı", "Hz. Muhammed'in insan ilişkileri"]],
-    ["Kur'an-ı Kerim ve Özellikleri", ["Kur'an-ı Kerim'in ana konuları", "Kur'an-ı Kerim'in temel özellikleri"]],
-  ]},
-  { exam: "LGS", subject: "İngilizce", grade: 8, units: [
-    ["Friendship", ["Accepting and refusing", "Apologizing and making excuses"]],
-    ["Teen Life", ["Expressing preferences", "Stating habits"]],
-    ["In the Kitchen", ["Describing a process", "Sequencing"]],
-    ["On the Phone", ["Making phone calls", "Following phone conversations"]],
-    ["The Internet", ["Internet habits", "Accepting and refusing invitations"]],
-    ["Adventures", ["Making comparisons", "Expressing preferences"]],
-    ["Tourism", ["Describing places", "Giving explanations and reasons"]],
-    ["Chores", ["Expressing obligation", "Expressing likes and dislikes"]],
-    ["Science", ["Describing processes", "Talking about past events"]],
-    ["Natural Forces", ["Making predictions", "Giving reasons and results"]],
-  ]},
 
   /* ---------------- TYT ---------------- */
   { exam: "TYT", subject: "Türkçe", grade: null, units: [

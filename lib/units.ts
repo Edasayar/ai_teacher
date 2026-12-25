@@ -40,6 +40,12 @@ function seed() {
     g.__unitSeed = tx(async (query) => {
       const { rows: meta } = await query("SELECT key FROM app_meta WHERE key IN ('units_seeded', 'catalog_v2')");
       const has = new Set(meta.map((m: any) => m.key));
+      // v3: LGS Din Kültürü ve İngilizce konu anlatımından çıkarıldı (bir kez; yönetici sonradan eklerse dokunulmaz).
+      const { rows: v3 } = await query("SELECT 1 FROM app_meta WHERE key = 'catalog_v3'");
+      if (!v3.length) {
+        await query("DELETE FROM units WHERE exam = 'LGS' AND subject IN ('Din Kültürü ve Ahlak Bilgisi', 'İngilizce')");
+        await query("INSERT INTO app_meta (key, value) VALUES ('catalog_v3', '1') ON CONFLICT DO NOTHING");
+      }
       if (has.has("catalog_v2")) return;
       await query("INSERT INTO app_meta (key, value) VALUES ('units_seeded', '1'), ('catalog_v2', '1') ON CONFLICT DO NOTHING");
       const { rows: existing } = await query("SELECT exam, subject, MAX(sort) AS s FROM units GROUP BY exam, subject");
