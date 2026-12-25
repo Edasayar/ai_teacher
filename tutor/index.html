@@ -16,15 +16,94 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button{min-height:40px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px;font-weight:600;line-height:1.2;transition:background .15s,border-color .15s,transform .15s}
+button:not(:disabled):hover{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
+button.primary:not(:disabled):hover{background:#a52c17;border-color:#a52c17}
 button:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<style>
+/* Üyelikli sürüm: üst çubuk ve durum şeridi (Claude içindeki sürümde gizli kalır) */
+.appbar{position:sticky;top:0;z-index:30;background:#152b22;color:var(--chalk);border-bottom:1px solid rgb(255 255 255 / .08)}
+.appbar .in{max-width:1240px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;gap:18px}
+.appbar .logo{display:flex;align-items:center;gap:10px;color:var(--chalk);text-decoration:none;font-weight:700;font-size:19px;white-space:nowrap}
+.appbar .logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#2a4d3f;border:2px solid var(--wood);font:700 22px/1 Caveat,cursive;font-style:normal;color:#ffd957}
+.appbar .links{display:flex;gap:4px}
+.appbar .links a{color:#c9d3cc;text-decoration:none;font-size:15px;font-weight:600;padding:7px 11px;border-radius:9px}
+.appbar .links a:hover{color:#fff;background:rgb(255 255 255 / .06)}
+.appbar .links a[aria-current=page]{color:#fff;background:rgb(255 255 255 / .1)}
+.appbar .sp{flex:1}
+.ab-btn{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:10px;font-size:14px;font-weight:650;text-decoration:none;white-space:nowrap;border:1.5px solid transparent}
+.ab-btn.red{background:var(--accent);color:#fff}.ab-btn.red:hover{background:#a52c17}
+.ab-btn.ghost{color:var(--chalk);border-color:rgb(255 255 255 / .3)}.ab-btn.ghost:hover{border-color:var(--chalk)}
+.me{position:relative}
+.me summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:3px;border-radius:999px}
+.me summary::-webkit-details-marker{display:none}
+.me summary:focus-visible{outline:3px solid #ffd957;outline-offset:2px}
+.me .av{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#2a4d3f;border:2px solid var(--wood);color:#ffd957;font:700 19px/1 Caveat,cursive}
+.me summary::after{content:"";width:7px;height:7px;border-right:2px solid #c9d3cc;border-bottom:2px solid #c9d3cc;transform:rotate(45deg) translateY(-3px);margin-right:4px}
+.me .menu{position:absolute;right:0;top:calc(100% + 8px);min-width:230px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgb(0 0 0 / .2);padding:8px;display:grid;gap:2px;z-index:40}
+.me .menu .who{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;display:grid}
+.me .menu .who b{font-size:15px}.me .menu .who span{font-size:13px;color:var(--mute)}
+.me .menu a,.me .menu button{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px;min-height:0;border:0;background:none;width:100%;text-align:left}
+.me .menu a:hover,.me .menu button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.me .menu form{margin:0;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.me .menu .m-only{display:none}
+body.member header{display:none}
+.acct{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;border-radius:10px;padding:6px 12px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);text-decoration:none;white-space:nowrap}
+.chip b{color:var(--accent)}
+.chip .mini{width:54px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}.chip .mini i{display:block;height:100%;background:#2f8a4e;border-radius:3px}
+a.chip:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.chip.today{background:#eef4f0;color:var(--board)}.chip.missed{background:#fff4e5;color:#8a4b00}.chip.done{background:#e3f2e7;color:#1f6b3a}
+.chip.streak{background:#fff1e0;color:#9a4b00}.chip.gift{background:#fbefd2;color:#7a5200}
+.acct .sp{flex:1}
+.acct .voice{gap:10px}.acct .voice select{min-height:36px;font-size:14px;padding:4px 8px}
+@media(max-width:860px){.appbar .links{display:none}.me .menu .m-only{display:flex}}
+@media(max-width:520px){.appbar .in{gap:10px;height:56px}.appbar .logo{font-size:17px}.appbar .logo span{display:none}.acct .sp{display:none}.acct .voice{width:100%;justify-content:flex-start}}
+/* Öğretmen düşünürken tahtadaki hareketli ekran */
+.frame{position:relative}
+.think{position:absolute;inset:12px;border-radius:4px;background:radial-gradient(ellipse at 50% 40%,#2a4d3f,#1f3d31 70%);display:grid;place-items:center;z-index:5;overflow:hidden;color:var(--chalk);animation:tfade .35s ease-out}
+@keyframes tfade{from{opacity:0}}
+.think-in{display:grid;justify-items:center;gap:14px;text-align:center;padding:24px;position:relative;z-index:1}
+.scan{position:relative;width:min(260px,60vw);aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgb(0 0 0 / .4);transform:rotate(-2deg);animation:bob 3s ease-in-out infinite}
+.scan img{width:100%;height:100%;object-fit:contain;display:block}
+.scan .laser{position:absolute;left:0;right:0;height:38px;top:-38px;background:linear-gradient(to bottom,transparent,rgb(255 217 87 / .35) 70%,rgb(255 217 87 / .95) 100%);border-bottom:2px solid #ffd957;box-shadow:0 2px 12px #ffd957;animation:laser 2.2s ease-in-out infinite}
+@keyframes laser{0%{top:-38px}50%{top:calc(100% - 38px)}100%{top:-38px}}
+.scan .lens{position:absolute;width:64px;height:64px;border:4px solid #ffd957;border-radius:50%;box-shadow:0 0 0 2px rgb(0 0 0 / .25);animation:lens 4.5s ease-in-out infinite}
+.scan .lens::after{content:"";position:absolute;width:26px;height:6px;background:#ffd957;border-radius:3px;right:-22px;bottom:-8px;transform:rotate(45deg)}
+@keyframes lens{0%{left:8%;top:12%}25%{left:60%;top:18%}50%{left:52%;top:55%}75%{left:12%;top:50%}100%{left:8%;top:12%}}
+@keyframes bob{50%{transform:rotate(-2deg) translateY(-6px)}}
+.teacher{width:88px;height:88px;border-radius:50%;background:#2a4d3f;border:3px solid var(--wood);display:grid;place-items:center;font-size:42px;animation:bob2 2.4s ease-in-out infinite;position:relative}
+@keyframes bob2{50%{transform:translateY(-6px)}}
+.teacher .bubble{position:absolute;left:72%;bottom:70%;background:var(--chalk);color:#1f3d31;font:700 22px/1 Caveat,cursive;padding:8px 12px;border-radius:16px 16px 16px 4px;box-shadow:0 4px 10px rgb(0 0 0 / .3);display:flex;gap:4px;align-items:center}
+.teacher .bubble i{width:7px;height:7px;border-radius:50%;background:#1f3d31;animation:hop 1.2s ease-in-out infinite}
+.teacher .bubble i:nth-child(2){animation-delay:.15s}.teacher .bubble i:nth-child(3){animation-delay:.3s}
+@keyframes hop{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.tmsg{margin:0;font:700 clamp(30px,4vw,40px)/1.1 Caveat,cursive}
+.tsub{margin:0;font-size:16px;color:#c9d3cc;min-height:1.5em;transition:opacity .3s}
+.tsub.fade{opacity:0}
+.tsteps{display:flex;gap:6px}.tsteps i{width:28px;height:4px;border-radius:2px;background:rgb(255 255 255 / .2);overflow:hidden;position:relative}
+.tsteps i.on::after{content:"";position:absolute;inset:0;background:#ffd957;animation:fill 2.6s linear forwards;transform-origin:left}
+.tsteps i.done{background:#ffd957}
+@keyframes fill{from{transform:scaleX(0)}}
+.floaters{position:absolute;inset:0;pointer-events:none}
+.floaters span{position:absolute;bottom:-40px;font:700 30px Caveat,cursive;color:rgb(244 242 234 / .5);animation:rise linear infinite}
+.floaters span:nth-child(1){left:8%;animation-duration:7s}
+.floaters span:nth-child(2){left:22%;animation-duration:9s;animation-delay:1.5s;font-size:24px}
+.floaters span:nth-child(3){left:28%;animation-duration:8s;animation-delay:3s}
+.floaters span:nth-child(4){left:72%;animation-duration:10s;animation-delay:.8s;font-size:26px}
+.floaters span:nth-child(5){left:78%;animation-duration:7.5s;animation-delay:2.2s}
+.floaters span:nth-child(6){left:90%;animation-duration:9.5s;animation-delay:4s;font-size:22px}
+.floaters span:nth-child(7){left:14%;animation-duration:11s;animation-delay:5s;font-size:34px}
+@keyframes rise{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}90%{opacity:.8}100%{transform:translateY(calc(-1 * min(62vh,600px))) rotate(25deg);opacity:0}}
+</style>
+<nav class="appbar" id="appbar" aria-label="Site" hidden><div class="in" id="appbarIn"></div></nav>
 <main>
 
 <style>
@@ -32,7 +111,7 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
 h1{margin:0;font-size:clamp(32px,5vw,44px);line-height:1.05;font-weight:700}
 header p{margin:4px 0 0;color:var(--mute)}
 .voice label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
-.voice select{min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+.voice select{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}
 </style>
 <header>
   <div>
@@ -74,14 +153,10 @@ header p{margin:4px 0 0;color:var(--mute)}
 @media(max-width:600px){.ask-q{grid-template-columns:minmax(0,1fr)}.drop{width:100%}}
 </style>
 <style>
-.acct{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:15px}
-.acct b{color:var(--accent)}
-.acct .sp{flex:1}
-.acct a,.acct button.link{color:var(--ink);font:inherit;font-size:14px;background:none;border:0;min-height:36px;padding:0 4px;text-decoration:underline;cursor:pointer}
-.acct form{margin:0}
-.tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{border-radius:999px;font-weight:600}
-.tabs button[aria-selected=true]{background:var(--board);border-color:var(--board);color:var(--chalk)}
+.tabs{display:inline-flex;gap:4px;margin-bottom:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:12px;padding:4px}
+.tabs button{border:0;background:transparent;border-radius:9px;font-weight:650;min-height:38px;padding:6px 16px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.tabs button:not(:disabled):hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .14)}
 .tabs .pro{font-size:12px;background:var(--accent);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px}
 .topics{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;position:relative}
 .topics h2{margin:0 0 4px;font-size:20px}
@@ -98,12 +173,6 @@ header p{margin:4px 0 0;color:var(--mute)}
 .unit.locked .subs button{opacity:.55;cursor:not-allowed}
 .ugrp{grid-column:1/-1;margin:10px 0 0;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .uempty{color:var(--mute);margin:0}
-.acct .ls{font-weight:600;border-radius:999px;padding:2px 10px;font-size:14px}
-.acct .ls.today{background:#eef4f0;color:var(--board)}
-.acct .ls.missed{background:#fff4e5;color:#8a4b00}
-.acct .ls.done{background:#e3f2e7;color:#1f6b3a}
-.acct .ls.gift{background:#fbefd2;color:#7a5200;margin-left:4px}
-.acct .ls.streak{background:#fff1e0;color:#9a4b00}
 .tfilter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .exams{display:inline-flex;gap:4px;background:#ece8df;border-radius:12px;padding:4px}
 .exams button{border:0;background:transparent;border-radius:9px;font-weight:700;min-height:40px;padding:6px 16px;color:var(--mute)}
@@ -189,6 +258,16 @@ header p{margin:4px 0 0;color:var(--mute)}
 @media(max-width:700px){.board{flex-direction:column;padding:18px}.side{width:100%}.lines{font-size:25px;padding-right:60px}.fig{width:100%;max-width:300px}}
 </style>
 <section class="frame" aria-label="Tahta">
+  <div class="think" id="think" hidden role="status" aria-live="polite">
+    <div class="floaters" aria-hidden="true"><span>?</span><span>x²</span><span>π</span><span>✏️</span><span>∑</span><span>!</span><span>√</span></div>
+    <div class="think-in">
+      <div class="scan" id="thinkPic" hidden><img id="thinkImg" alt=""><i class="laser"></i><i class="lens"></i></div>
+      <div class="teacher" id="thinkFace" aria-hidden="true">🧑‍🏫<span class="bubble"><i></i><i></i><i></i></span></div>
+      <p class="tmsg" id="thinkMsg">Öğretmen soruyu okuyor</p>
+      <p class="tsub" id="thinkSub"></p>
+      <div class="tsteps" id="thinkSteps" aria-hidden="true"></div>
+    </div>
+  </div>
   <div class="board" id="board">
     <div class="empty" id="empty">Bir soru gönder,<br>tahtada birlikte çözelim.</div>
   </div>
@@ -980,7 +1059,33 @@ function setBusy(on, msg) {
   $("send").disabled = on;
   $("status").className = "status";
   $("status").textContent = msg;
+  if (on && msg) showThinking(msg); else hideThinking();
 }
+
+/* Öğretmen hazırlanırken tahtada hareketli ekran: fotoğraf taranır, alt yazılar sırayla değişir. */
+let thinkTimer = null;
+function showThinking(msg) {
+  const photo = !!(image && /fotoğraf/i.test(msg));
+  const topic = /konu|ders/i.test(msg) && !/soru/i.test(msg);
+  const subs = photo ? ["Fotoğraftaki soruyu okuyorum…", "Şıkları ve şekli inceliyorum…", "Çözümü kendi içimde kontrol ediyorum…", "Tahtaya yazmaya hazırlanıyorum…"]
+    : topic ? ["Konunun planını çıkarıyorum…", "Örnekleri seçiyorum…", "Sana soracağım soruları hazırlıyorum…", "Tahtaya yazmaya hazırlanıyorum…"]
+    : ["Soruyu inceliyorum…", "Çözüm yolunu planlıyorum…", "Sonucu kontrol ediyorum…", "Tahtaya yazmaya hazırlanıyorum…"];
+  $("thinkMsg").textContent = photo ? "Öğretmen soruyu okuyor" : topic ? "Öğretmen dersi hazırlıyor" : msg.replace(/…$/, "");
+  $("thinkPic").hidden = !photo; $("thinkFace").hidden = photo;
+  if (photo) $("thinkImg").src = image.url;
+  $("thinkSteps").innerHTML = subs.map(() => "<i></i>").join("");
+  let k = 0;
+  const step = () => {
+    const sub = $("thinkSub"), bars = $("thinkSteps").children;
+    sub.classList.add("fade");
+    setTimeout(() => { sub.textContent = subs[Math.min(k, subs.length - 1)]; sub.classList.remove("fade"); }, 250);
+    [...bars].forEach((b, i) => { b.className = i < k ? "done" : i === k ? "on" : ""; });
+    if (k < subs.length - 1) k++;
+  };
+  clearInterval(thinkTimer); step(); thinkTimer = setInterval(step, 2600);
+  $("think").hidden = false;
+}
+function hideThinking() { clearInterval(thinkTimer); thinkTimer = null; $("think").hidden = true; }
 function showErr(e) {
   const code = e && e.code;
   const msg = code === "rate_limited" ? "Çok sık istek gönderildi, biraz bekleyip tekrar dene."
@@ -1197,18 +1302,35 @@ function renderPrep(msg, kind) {
 /* ---------------- Hesap çubuğu (yalnızca üyelikli sürümde) ---------------- */
 function renderAcct(a) {
   if (!a || !a.loggedIn) return;
-  const left = a.plan === "trial" ? `Ücretsiz deneme: <b>${a.trialLeft}</b> soru kaldı`
-    : a.plan === "none" ? `<b>Paketin yok</b>` : `Bu hafta kalan: <b>${a.remaining}</b>/${a.weeklyLimit} soru${a.bonus > 0 ? ` <span class="ls gift" title="Geçen hafta programına eksiksiz uydun">🎁 +${a.bonus}</span>` : ""}`;
-  // Ders programı: bugünkü ders durumu ve seri
+  document.body.classList.add("member");
+  // Durum şeridi: kalan hak, bugünkü ders, seri
+  const pct = a.weeklyLimit ? Math.round(a.remaining / a.weeklyLimit * 100) : 0;
+  const quota = a.plan === "trial" ? `<a class="chip gift" href="/paketler">🎁 Ücretsiz deneme: <b>${a.trialLeft}</b> soru</a>`
+    : a.plan === "none" ? `<a class="chip missed" href="/paketler">Paketin yok · Paket seç</a>`
+    : `<span class="chip" title="Haklar pazartesi yenilenir">📝 Bu hafta <b>${a.remaining}</b>/${a.weeklyLimit} soru<span class="mini"><i style="width:${pct}%"></i></span></span>${a.bonus > 0 ? `<span class="chip gift" title="Geçen hafta programına eksiksiz uydun">🎁 +${a.bonus} ödül</span>` : ""}`;
   const L = a.lesson;
-  const lessonTxt = !L ? `<a href="/programim">📅 Ders programı oluştur</a>`
-    : L.today?.status === "today" ? `<span class="ls today">📅 Bugün ${esc(L.today.t)} dersin var</span>`
-    : L.today?.status === "missed" ? `<span class="ls missed">Bugünkü dersini kaçırdın, şimdi telafi et</span>`
-    : L.today?.status === "done" ? `<span class="ls done">✓ Bugünkü dersin tamam</span>` : "";
-  const streak = L && L.streak > 0 ? `<span class="ls streak">🔥 ${L.streak} hafta</span>` : "";
-  $("acct").innerHTML = `<span>Merhaba ${esc(a.name)}</span><span>${esc(a.planName)}</span><span>${left}</span>${lessonTxt}${streak}<span class="sp"></span>
-    ${a.plan !== "pro" ? `<a href="/paketler">${a.plan === "standard" ? "Pro'ya geç" : "Paket seç"}</a>` : ""}
-    <a href="/programim">Programım</a><a href="/gecmis">Geçmişim</a><a href="/yetkilerim">Yetkilerim</a><a href="/profil">Profilim</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
+  const lessonTxt = !L ? `<a class="chip" href="/programim">📅 Ders programı oluştur</a>`
+    : L.today?.status === "today" ? `<a class="chip today" href="/programim">📅 Bugün ${esc(L.today.t)} dersin var</a>`
+    : L.today?.status === "missed" ? `<a class="chip missed" href="/programim">Bugünkü dersini kaçırdın, şimdi telafi et</a>`
+    : L.today?.status === "done" ? `<a class="chip done" href="/programim">✓ Bugünkü dersin tamam</a>` : "";
+  const streak = L && L.streak > 0 ? `<span class="chip streak">🔥 ${L.streak} hafta</span>` : "";
+  const voice = document.querySelector(".voice");
+  $("acct").innerHTML = `${quota}${lessonTxt}${streak}<span class="sp"></span>`;
+  if (voice) $("acct").appendChild(voice);
+  // Üst çubuk: logo, bağlantılar, hesap menüsü
+  const initials = String(a.name || "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toLocaleUpperCase("tr-TR")).join("") || "?";
+  const links = [["/uygulama", "Tahta"], ["/programim", "Programım"], ["/gecmis", "Geçmişim"], ["/profil", "Profilim"]];
+  $("appbarIn").innerHTML = `<a class="logo" href="/"><i>a²</i><span>AI Öğretmen</span></a>
+    <nav class="links">${links.map(([h, t]) => `<a href="${h}"${h === "/uygulama" ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+    <span class="sp"></span>
+    ${a.isAdmin ? `<a class="ab-btn ghost" href="/yonetim/paketler">Yönetim</a>` : ""}
+    ${a.plan !== "pro" ? `<a class="ab-btn red" href="/paketler">${a.plan === "standard" ? "Pro'ya geç" : "Paket seç"}</a>` : ""}
+    <details class="me"><summary aria-label="Hesap menüsü"><span class="av">${esc(initials)}</span></summary>
+      <div class="menu"><div class="who"><b>${esc(a.name)}</b><span>${esc(a.planName)}</span></div>
+        ${links.slice(1).map(([h, t]) => `<a class="m-only" href="${h}">${t}</a>`).join("")}
+        <a href="/profil">👤 Profilim</a><a href="/yetkilerim">🔑 Yetkilerim</a><a href="/paketler">💳 Paketler</a>
+        <form method="post" action="/api/auth/logout"><button type="submit">↩ Çıkış yap</button></form></div></details>`;
+  $("appbar").hidden = false;
   $("acct").hidden = false;
   topicsLocked = !a.topics;
   $("lock").hidden = !topicsLocked;
@@ -1260,6 +1382,8 @@ function clearImage() {
 }
 
 /* ---------------- Olaylar ---------------- */
+document.addEventListener("click", e => { const m = document.querySelector(".me[open]"); if (m && !m.contains(e.target)) m.open = false; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const m = document.querySelector(".me[open]"); if (m) { m.open = false; m.querySelector("summary").focus(); } } });
 $("drop").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", e => { pickImage(e.target.files[0]); e.target.value = ""; });
 ["dragover", "dragenter"].forEach(t => $("drop").addEventListener(t, e => e.preventDefault()));
