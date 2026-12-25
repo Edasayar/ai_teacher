@@ -10,7 +10,7 @@ Tanıtım sitesi, üyelik, iyzico ile paket satışı ve paketlere göre erişim
 | `/paketler` | Standart ve Pro paketleri |
 | `/kayit`, `/giris` | Üyelik (veli onayı kutusuyla) |
 | `/uygulama` | Öğretmen. **Yalnızca üyelere açık.** Üstte paket ve kalan hak görünür. |
-| `/hesap` | Paket, bitiş tarihi, günlük hak, ödeme geçmişi |
+| `/hesap` | Paket, bitiş tarihi, haftalık hak, ödeme geçmişi |
 | `/odeme/standard`, `/odeme/pro` | Fatura bilgileri → iyzico ödeme sayfası |
 | `/kvkk`, `/mesafeli-satis`, `/iade`, `/kullanim-kosullari` | Yasal metin **şablonları** (doldurulmalı, hukukçuya inceletilmeli) |
 
@@ -18,7 +18,7 @@ Tanıtım sitesi, üyelik, iyzico ile paket satışı ve paketlere göre erişim
 
 `.env.local` içindeki `ADMIN_EMAILS` satırına kendi e-postanı yaz (birden fazlaysa virgülle ayır), uygulamayı yeniden başlat ve o e-postayla üye ol ya da giriş yap. Üst menüde **Yönetim** düğmesi çıkar.
 
-Panelde Standart ya da Pro'yu seçip şunları düzenlersin: paket adı, fiyat, süre, günlük soru hakkı, kart etiketi, satışta olup olmadığı, **yetkiler** (soru çözümü, fotoğraflı soru, araya girme, benzer soru, konu anlatımı) ve fiyat kartındaki maddeler. Kaydedince site ve uygulama hemen yeni değerleri kullanır. Kapalı yetki sunucuda engellenir ve uygulamada ilgili düğme gizlenir. Fiyat değişikliği yalnızca yeni satın almaları etkiler; yetki değişikliği mevcut abonelere de hemen yansır.
+Panelde Standart ya da Pro'yu seçip şunları düzenlersin: paket adı, fiyat, süre, haftalık soru hakkı, ders programı ayarları, kart etiketi, satışta olup olmadığı, **yetkiler** (soru çözümü, fotoğraflı soru, araya girme, benzer soru, konu anlatımı) ve fiyat kartındaki maddeler. Kaydedince site ve uygulama hemen yeni değerleri kullanır. Kapalı yetki sunucuda engellenir ve uygulamada ilgili düğme gizlenir. Fiyat değişikliği yalnızca yeni satın almaları etkiler; yetki değişikliği mevcut abonelere de hemen yansır.
 
 ### Üniteler ve konular (`/yonetim/uniteler`)
 
@@ -33,10 +33,18 @@ Bir ünitenin öğrenciye açık olması için iki şart vardır: paketinde **Ko
 Her konunun yanında hazır ders durumu yazar (Hazır ders yok / Taslak / Yayında). Tıklayınca uygulama **ders hazırlama** modunda açılır:
 
 1. İstersen **ders notunu** yaz (ana başlıklar, tanımlar, örnekler, kitaptan bir bölüm). Yapay zekâ anlatımı bu nota dayandırır; boş bırakırsan kendi bilgisiyle hazırlar.
-2. **Yapay zekâ ile hazırla**: ders bir kez üretilir, taslak olarak kaydedilir ve tahtada oynatılır. Bu işlem hiçbir günlük haktan düşmez.
+2. **Yapay zekâ ile hazırla**: ders bir kez üretilir, taslak olarak kaydedilir ve tahtada oynatılır. Bu işlem hiçbir haktan düşmez.
 3. İzleyip kontrol et; beğenmezsen notu düzeltip yeniden hazırla. Uygunsa **Taslağı yayınla**.
 
-Yayındaki dersi öğrenci açtığında kayıtlı ders oynatılır: yapay zekâ çağrılmaz ve günlük hakkından düşmez. Ders sırasında araya girip sorduğu sorular yine canlı cevaplanır. Hazır dersi olmayan konular eskisi gibi canlı (yapay zekâyla) anlatılır ve bir hak sayılır.
+Yayındaki dersi öğrenci açtığında kayıtlı ders oynatılır: yapay zekâ çağrılmaz ve hakkından düşmez. Ders sırasında araya girip sorduğu sorular yine canlı cevaplanır. Hazır dersi olmayan konular eskisi gibi canlı (yapay zekâyla) anlatılır ve bir hak sayılır.
+
+### Haftalık soru hakkı ve ders programı
+
+- **Haftalık hak:** Soru hakkı haftalıktır (pazartesi 00:00, Türkiye saati). Öğrenci istediği gün kullanır. Başlangıç: Standart 40, Pro 80 soru/hafta (yönetim panelinden değişir).
+- **Programım (`/programim`):** Öğrenci ders günlerini (pakete göre en fazla N gün, varsayılan 5) ve saatini seçer. Program **otomatik onaylanır** ve hemen geçerli olur; öğrenci haftada bir değiştirebilir (ilk oluşturma sayılmaz). "Takvimime ekle" düğmesi, her ders için 10 dakika önce hatırlatan bir takvim dosyası (.ics) indirir.
+- **Katılım ve seri:** Ders gününde soru sorulursa, araya girilirse ya da hazır ders izlenirse o günün dersi yapılmış sayılır. Ders saatinden 2 saat sonra hâlâ çalışılmadıysa "kaçırıldı" olur. Programa eksiksiz uyulan ardışık haftalar seri (🔥) olarak gösterilir. Uygulamanın üst çubuğu bugünkü ders durumunu gösterir.
+- **Yalnızca ders günlerinde:** Paket ayarında açıksa (başlangıçta Standart'ta açık), öğrenci programındaki günler dışında soru soramaz; hazır konu anlatımları her gün açık. Programı olmayan öğrenci her gün kullanabilir.
+- **Yönetim > Öğrenciler (`/yonetim/ogrenciler`):** Her öğrencinin paketi, bu haftaki dersleri (✓ ✕ ●), durumu (programına uyuyor / ders kaçırdı / programı yok), serisi ve son etkinliği. "Geride" ve "Programı yok" filtreleri, arama. Programı haftalık sınır olmadan düzenleyebilir ve kilitleyebilirsin (kilitliyken öğrenci değiştiremez).
 
 ### Soru çözümü
 
@@ -51,12 +59,12 @@ Soru çözümü bütün derslerde ve seviyelerde çalışır (LGS, TYT, AYT; say
 | | Standart | Pro |
 |---|---|---|
 | Fiyat | 199 TL / 30 gün | 349 TL / 30 gün |
-| Günlük soru | 15 | 40 |
+| Haftalık soru | 40 (yalnızca ders günlerinde) | 80 (her gün) |
 | Fotoğraflı soru, sesli anlatım, araya girme, yoklama, benzer soru | ✓ | ✓ |
 | Ünite ünite konu anlatımı | – | ✓ |
 
-- **Ücretsiz deneme:** Yeni üyeye 3 soru (kart istemeden). `TRIAL_QUESTIONS=0` ile kapatılabilir. Deneme soruları paketin günlük hakkından düşmez.
-- **Ne sayılır:** Her çözülen soru, benzer soru ve canlı konu anlatımı 1 hak. Hazır (yayındaki) dersler hak düşürmez. Ders sırasında araya girip sorulan sorular sayılmaz. Haklar her gece 00:00'da yenilenir (Türkiye saati).
+- **Ücretsiz deneme:** Yeni üyeye 3 soru (kart istemeden). `TRIAL_QUESTIONS=0` ile kapatılabilir. Deneme soruları paketin haftalık hakkından düşmez.
+- **Ne sayılır:** Her çözülen soru, benzer soru ve canlı konu anlatımı 1 hak. Hazır (yayındaki) dersler hak düşürmez. Ders sırasında araya girip sorulan sorular sayılmaz. Haklar her pazartesi 00:00'da yenilenir (Türkiye saati).
 - **Kontrol sunucuda:** Hak, yapay zekâya istek gitmeden önce sunucuda düşülür. Yapay zekâ cevap veremezse hak geri verilir. Pakette kapalı olan yetki (ör. konu anlatımı) sunucuda reddedilir. Ücretsiz deneme, Standart paketin yetkileriyle çalışır (konu anlatımı hariç).
 - **Yenileme:** Paketler otomatik yenilenmez. Süre devam ederken yeniden alınırsa yeni süre mevcut sürenin sonuna eklenir.
 
@@ -104,7 +112,7 @@ app/api/sample/route.ts       Anthropic çağrısı + paket/hak kontrolü
 app/api/auth/*                Kayıt, giriş, çıkış
 app/api/checkout/*            iyzico başlatma ve geri dönüş, demo ödeme
 lib/config.ts                 Paketler, fiyatlar, limitler
-lib/access.ts                 Paket, günlük hak, deneme, paket verme
+lib/access.ts                 Paket, haftalık hak, ders günü kuralı, deneme, paket verme
 lib/iyzico.ts                 iyzico imzalı istekler (IYZWSv2 / HMACSHA256)
 lib/db.ts                     Postgres / yerel veritabanı ve tablolar
 ```

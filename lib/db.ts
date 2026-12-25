@@ -88,6 +88,20 @@ CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ALTER TABLE units ADD COLUMN IF NOT EXISTS exam TEXT NOT NULL DEFAULT 'LGS';
 ALTER TABLE units ALTER COLUMN grade DROP NOT NULL;
 -- Hazır dersler: yönetici bir kez hazırlar (taslak), onaylayınca yayınlar; öğrenciye yapay zekâ maliyeti olmadan oynatılır.
+-- Haftalık soru hakkı ve ders programı ayarları (paket başına)
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS weekly_questions INTEGER;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS schedule_only BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS schedule_days INTEGER NOT NULL DEFAULT 5;
+-- Öğrencinin ders programı: slots = [{"d":1,"t":"19:00"}] (d: 1 Pazartesi … 7 Pazar)
+CREATE TABLE IF NOT EXISTS schedules (
+  user_id      TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  slots        JSONB NOT NULL DEFAULT '[]',
+  locked       BOOLEAN NOT NULL DEFAULT FALSE,
+  changed_week DATE,                      -- öğrencinin son değiştirdiği haftanın pazartesi günü
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS usage_day ON usage(day);
 CREATE TABLE IF NOT EXISTS lessons (
   topic_id     INTEGER PRIMARY KEY REFERENCES topics(id) ON DELETE CASCADE,
   notes        TEXT NOT NULL DEFAULT '',

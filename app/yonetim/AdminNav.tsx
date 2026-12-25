@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [["/yonetim/paketler", "Paketler"], ["/yonetim/uniteler", "Üniteler ve konular"]] as const;
+const LINKS = [["/yonetim/paketler", "Paketler"], ["/yonetim/uniteler", "Üniteler ve konular"], ["/yonetim/ogrenciler", "Öğrenciler"]] as const;
 
 export default function AdminNav() {
   const path = usePathname();

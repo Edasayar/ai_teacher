@@ -3,19 +3,22 @@ import { q } from "./db";
 import { TRIAL_QUESTIONS, ASK_PER_DAY, type PlanId } from "./config";
 import { getPlan, type Caps } from "./plans";
 import type { User } from "./auth";
+import { todayTR, weekStart, addDays, DAY_SHORT } from "./week";
+import { getSchedule, isLessonDay } from "./schedule";
+export { todayTR };
 
-// Günler Türkiye saatine göre sayılır (gece 00:00'da hak yenilenir).
-export function todayTR() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
-}
+// Günler Türkiye saatine göre sayılır. Soru hakkı haftalıktır: pazartesi 00:00'da yenilenir.
 
 export type Access = {
   plan: PlanId | "trial" | "none";
   planName: string;
   endsAt: string | null;
-  dailyLimit: number;
-  usedToday: number;
-  remaining: number;
+  weeklyLimit: number;     // haftalık soru hakkı (paket); denemede 0
+  usedWeek: number;        // bu hafta kullanılan
+  remaining: number;       // bu hafta kalan (denemede kalan deneme sorusu)
+  weekResetsOn: string;    // hakların yenileneceği pazartesi (YYYY-MM-DD)
+  scheduleOnly: boolean;   // paket yalnızca ders günlerinde mi kullanılıyor
+  lessonDay: boolean;      // bugün öğrencinin ders günü mü (programı yoksa true)
   trialLeft: number;
   topics: boolean;
   caps: Caps;
@@ -40,17 +43,28 @@ async function used(userId: string, kind: string) {
   return Number(rows[0]?.count || 0);
 }
 
+/** Bu hafta (pazartesiden bugüne) kullanılan soru hakkı. */
+async function usedThisWeek(userId: string) {
+  const today = todayTR();
+  const { rows } = await q("SELECT COALESCE(SUM(count), 0) AS n FROM usage WHERE user_id = $1 AND kind = 'question' AND day >= $2::date AND day <= $3::date",
+    [userId, weekStart(today), today]);
+  return Number(rows[0]?.n || 0);
+}
+
 export async function getAccess(user: User): Promise<Access> {
   const sub = await activePlan(user.id);
-  const usedToday = await used(user.id, "question");
+  const usedWeek = await usedThisWeek(user.id);
+  const weekResetsOn = addDays(weekStart(todayTR()), 7);
   const p = sub ? await getPlan(sub.plan) : undefined;
+  const lessonDay = isLessonDay(await getSchedule(user.id));
   if (sub && p) {
-    return { plan: p.id, planName: p.name, endsAt: new Date(sub.ends_at).toISOString(), dailyLimit: p.dailyQuestions,
-      usedToday, remaining: Math.max(0, p.dailyQuestions - usedToday), trialLeft: 0, topics: p.caps.topics, caps: p.caps };
+    return { plan: p.id, planName: p.name, endsAt: new Date(sub.ends_at).toISOString(), weeklyLimit: p.weeklyQuestions,
+      usedWeek, remaining: Math.max(0, p.weeklyQuestions - usedWeek), weekResetsOn, scheduleOnly: p.scheduleOnly, lessonDay,
+      trialLeft: 0, topics: p.caps.topics, caps: p.caps };
   }
   const trialLeft = Math.max(0, TRIAL_QUESTIONS - Number(user.trial_used || 0));
   return { plan: trialLeft > 0 ? "trial" : "none", planName: trialLeft > 0 ? "Ücretsiz deneme" : "Paket yok",
-    endsAt: null, dailyLimit: 0, usedToday, remaining: trialLeft, trialLeft, topics: false,
+    endsAt: null, weeklyLimit: 0, usedWeek, remaining: trialLeft, weekResetsOn, scheduleOnly: false, lessonDay, trialLeft, topics: false,
     caps: trialLeft > 0 ? await trialCaps() : NO_CAPS };
 }
 
@@ -85,6 +99,13 @@ export async function consume(user: User, purpose: Purpose, opts: { photo?: bool
     if (!a.caps[need]) return { ok: false, code: need === "topics" ? "pro_required" : "not_in_plan", message: CAP_MSG[need] };
   }
 
+  // Paket yalnızca ders günlerinde kullanılıyorsa: bugün ders günü değilse soru sorulamaz (hazır dersler her gün açık).
+  if (a.scheduleOnly && !a.lessonDay && a.plan !== "trial" && a.plan !== "none") {
+    const s = await getSchedule(user.id);
+    const days = (s?.slots || []).map((x) => DAY_SHORT[x.d - 1]).join(", ");
+    return { ok: false, code: "not_lesson_day", message: `Bugün ders günün değil${days ? ` (ders günlerin: ${days})` : ""}. Hazır konu anlatımlarını her gün izleyebilirsin; programını Programım sayfasından değiştirebilirsin.` };
+  }
+
   if (purpose === "ask") {
     // Araya girme soruları soru hakkından düşmez; yine de paket ya da deneme gerekir.
     if (a.plan === "none") return { ok: false, code: "no_plan", message: "Devam etmek için bir paket seç." };
@@ -100,12 +121,12 @@ export async function consume(user: User, purpose: Purpose, opts: { photo?: bool
     return { ok: true, access: { ...a, trialLeft: a.trialLeft - 1, remaining: a.remaining - 1 } };
   }
   if (a.plan === "none") return { ok: false, code: "no_plan", message: "Devam etmek için bir paket seç." };
-  if (a.remaining <= 0) return { ok: false, code: "quota", message: `Bugünkü ${a.dailyLimit} soru hakkını kullandın. Hakların gece yarısı yenilenir.` };
+  if (a.remaining <= 0) return { ok: false, code: "quota", message: `Bu haftaki ${a.weeklyLimit} soru hakkını kullandın. Hakların pazartesi yenilenir; hazır konu anlatımlarını izlemeye devam edebilirsin.` };
   await bump(user.id, "question");
-  return { ok: true, access: { ...a, usedToday: a.usedToday + 1, remaining: a.remaining - 1 } };
+  return { ok: true, access: { ...a, usedWeek: a.usedWeek + 1, remaining: a.remaining - 1 } };
 }
 
-async function bump(userId: string, kind: string) {
+export async function bump(userId: string, kind: string) {
   await q(`INSERT INTO usage (user_id, day, kind, count) VALUES ($1, $2, $3, 1)
            ON CONFLICT (user_id, day, kind) DO UPDATE SET count = usage.count + 1`, [userId, todayTR(), kind]);
 }

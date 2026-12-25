@@ -5,7 +5,7 @@ export type Plan = {
   id: PlanId;
   name: string;
   price: number;          // TL, aylık (KDV dahil gösterilecek fiyat)
-  dailyQuestions: number; // günlük soru hakkı (fotoğraflı/yazılı soru, benzer soru, konu anlatımı)
+  weeklyQuestions: number; // haftalık soru hakkı (fotoğraflı/yazılı soru, benzer soru, canlı konu anlatımı)
   topics: boolean;        // ünite ünite konu anlatımı
   features: string[];
 };
@@ -17,7 +17,7 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "standard",
     name: "Standart",
     price: num(process.env.PRICE_STANDARD, 199),
-    dailyQuestions: num(process.env.DAILY_STANDARD, 15),
+    weeklyQuestions: num(process.env.WEEKLY_STANDARD, 40),
     topics: false,
     features: [
       "Fotoğrafla ya da yazarak soru sor",
@@ -31,13 +31,13 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "pro",
     name: "Pro",
     price: num(process.env.PRICE_PRO, 349),
-    dailyQuestions: num(process.env.DAILY_PRO, 40),
+    weeklyQuestions: num(process.env.WEEKLY_PRO, 80),
     topics: true,
     features: [
       "Standart'taki her şey",
       "Ünite ünite konu anlatımı (LGS ve TYT/AYT)",
       "Konu sonunda örnek sorular",
-      "Daha fazla günlük soru hakkı",
+      "Daha fazla haftalık soru hakkı",
     ],
   },
 };

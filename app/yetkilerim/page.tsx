@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { getAccess } from "@/lib/access";
 import { getPlans, CAPABILITIES } from "@/lib/plans";
 import { unitsFor } from "@/lib/units";
+import { weekReport } from "@/lib/schedule";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Yetkilerim · AI Öğretmen" };
@@ -15,12 +16,13 @@ export default async function Yetkilerim() {
   if (!u) redirect("/giris?next=/yetkilerim");
   const a = await getAccess(u);
   const plans = (await getPlans()).filter((p) => p.active);
+  const lessonWeek = await weekReport(u.id);
   const units = await unitsFor(a, Object.fromEntries(plans.map((p) => [p.id, p.caps.topics])));
   const nameOf = (id: string) => plans.find((p) => p.id === id)?.name || id;
 
   const paid = a.plan === "standard" || a.plan === "pro";
   const daysLeft = a.endsAt ? Math.max(0, Math.ceil((new Date(a.endsAt).getTime() - Date.now()) / 864e5)) : 0;
-  const pct = paid && a.dailyLimit ? Math.round((a.remaining / a.dailyLimit) * 100) : 0;
+  const pct = paid && a.weeklyLimit ? Math.round((a.remaining / a.weeklyLimit) * 100) : 0;
 
   // Sınav → ders grupları (kataloğun sırasıyla); ilk açık üniteli grup açık gelir.
   const groups: { key: string; exam: string; subject: string; units: typeof units }[] = [];
@@ -52,15 +54,26 @@ export default async function Yetkilerim() {
         </div>
         {paid && (
           <div className="yk-quota">
-            <div className="lbl"><span>Bugün kalan soru hakkı</span><b>{a.remaining} / {a.dailyLimit}</b></div>
-            <div className="bar" role="progressbar" aria-label="Bugün kalan soru hakkı" aria-valuemin={0} aria-valuemax={a.dailyLimit} aria-valuenow={a.remaining}><i style={{ width: `${pct}%` }} /></div>
-            <small>Haklar her gece 00:00'da yenilenir. Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez.</small>
+            <div className="lbl"><span>Bu hafta kalan soru hakkı</span><b>{a.remaining} / {a.weeklyLimit}</b></div>
+            <div className="bar" role="progressbar" aria-label="Bu hafta kalan soru hakkı" aria-valuemin={0} aria-valuemax={a.weeklyLimit} aria-valuenow={a.remaining}><i style={{ width: `${pct}%` }} /></div>
+            <small>Haklar her pazartesi 00:00'da yenilenir{a.scheduleOnly ? "; paketinde soru hakkı ders günlerinde kullanılır" : ""}. Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez.</small>
           </div>
         )}
         <div className="yk-cta">
           <a className="btn red" href="/uygulama">Uygulamayı aç</a>
           {a.plan !== "pro" && <Link className="btn ghost" href="/paketler">{paid ? "Paketi yükselt" : "Paket seç"}</Link>}
         </div>
+      </section>
+
+      <section className="yk-sched card" aria-label="Ders programı">
+        <div>
+          <b>Ders programın</b>
+          {lessonWeek ? <span>Bu hafta {lessonWeek.done} / {lessonWeek.total} ders{lessonWeek.streak > 0 ? ` · 🔥 ${lessonWeek.streak} hafta üst üste` : ""}
+            {lessonWeek.today?.status === "today" ? ` · Bugün ${lessonWeek.today.t}'da dersin var` : lessonWeek.today?.status === "missed" ? " · Bugünkü dersini kaçırdın" : ""}</span>
+            : <span>Henüz ders programın yok. Günlerini ve saatini seç, takvimine ekleyip hatırlatma al.</span>}
+          {a.scheduleOnly && <span>Paketinde soru hakkı yalnızca ders günlerinde kullanılır.</span>}
+        </div>
+        <Link className="btn ghost" href="/programim">{lessonWeek ? "Programımı gör" : "Program oluştur"}</Link>
       </section>
 
       <section aria-labelledby="yk-caps">

@@ -16,7 +16,6 @@ export default async function YonetimLayout({ children }: { children: React.Reac
         <span className="eyebrow">Yönetim</span>
         <nav aria-label="Yönetim">
           <AdminNav />
-          <span className="soon" title="Sıradaki adım">Kullanıcılar</span>
         </nav>
       </div>
       {children}

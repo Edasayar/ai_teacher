@@ -21,7 +21,9 @@ export type Plan = {
   name: string;
   price: number;
   days: number;
-  dailyQuestions: number;
+  weeklyQuestions: number;
+  scheduleOnly: boolean;   // true: soru hakkı yalnızca öğrencinin seçtiği ders günlerinde kullanılır
+  scheduleDays: number;    // programda seçilebilecek en fazla gün
   badge: string;           // fiyat kartının üstündeki etiket (boş olabilir)
   caps: Caps;
   features: string[];      // fiyat kartında gösterilen maddeler
@@ -39,10 +41,20 @@ function seed() {
       for (const [i, id] of PLAN_IDS.entries()) {
         const d = DEFAULTS[id];
         await q(
-          `INSERT INTO plans (id, name, price, days, daily_questions, badge, caps, features, active, sort)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9) ON CONFLICT (id) DO NOTHING`,
-          [id, d.name, d.price, PLAN_DAYS, d.dailyQuestions, id === "pro" ? "Konu anlatımı dahil" : "",
+          `INSERT INTO plans (id, name, price, days, daily_questions, weekly_questions, schedule_only, badge, caps, features, active, sort)
+           VALUES ($1, $2, $3, $4, 0, $5, $6, $7, $8, $9, TRUE, $10) ON CONFLICT (id) DO NOTHING`,
+          [id, d.name, d.price, PLAN_DAYS, d.weeklyQuestions, id === "standard", id === "pro" ? "Konu anlatımı dahil" : "",
            JSON.stringify(defaultCaps(id)), JSON.stringify(d.features), i]);
+      }
+      // Günlük haktan haftalığa geçiş (bir kez): Standart 40, Pro 80 soru/hafta; Standart yalnızca ders günlerinde.
+      const { rows: done } = await q("SELECT 1 FROM app_meta WHERE key = 'plans_weekly'");
+      if (!done.length) {
+        for (const id of PLAN_IDS)
+          await q("UPDATE plans SET weekly_questions = $2, schedule_only = $3 WHERE id = $1 AND weekly_questions IS NULL",
+            [id, DEFAULTS[id].weeklyQuestions, id === "standard"]);
+        await q(`UPDATE plans SET features = REPLACE(features::text, 'Daha fazla günlük soru hakkı', 'Daha fazla haftalık soru hakkı')::jsonb
+                 WHERE features::text LIKE '%Daha fazla günlük soru hakkı%'`);
+        await q("INSERT INTO app_meta (key, value) VALUES ('plans_weekly', '1') ON CONFLICT DO NOTHING");
       }
       // Eski kurulumlarda Pro kartındaki "8. sınıf matematik" ifadesini güncelle (yönetici değiştirdiyse dokunmaz).
       await q(`UPDATE plans SET features = REPLACE(features::text, '(8. sınıf matematik)', '(LGS ve TYT/AYT)')::jsonb
@@ -58,7 +70,7 @@ const json = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
 function toPlan(r: Record<string, any>): Plan {
   const caps = { ...defaultCaps(r.id), ...(json(r.caps) || {}) } as Caps;
   return {
-    id: r.id, name: r.name, price: Number(r.price), days: Number(r.days), dailyQuestions: Number(r.daily_questions),
+    id: r.id, name: r.name, price: Number(r.price), days: Number(r.days), weeklyQuestions: Number(r.weekly_questions ?? 40), scheduleOnly: !!r.schedule_only, scheduleDays: Number(r.schedule_days ?? 5),
     badge: r.badge || "", caps, features: (json(r.features) || []) as string[], active: !!r.active,
     updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null,
   };
@@ -80,7 +92,8 @@ export async function getPlan(id: string): Promise<Plan | undefined> {
 /** Yönetici formundan gelen veriyi doğrular. Hata varsa mesaj döner. */
 export function validatePlan(input: any): { ok: true; plan: Omit<Plan, "id" | "updatedAt"> } | { ok: false; message: string } {
   const name = String(input?.name ?? "").trim();
-  const price = Number(input?.price), days = Number(input?.days), dailyQuestions = Number(input?.dailyQuestions);
+  const price = Number(input?.price), days = Number(input?.days), weeklyQuestions = Number(input?.weeklyQuestions);
+  const scheduleDays = Number(input?.scheduleDays ?? 5), scheduleOnly = input?.scheduleOnly === true;
   const badge = String(input?.badge ?? "").trim();
   const features = Array.isArray(input?.features) ? input.features.map((f: unknown) => String(f ?? "").trim()).filter(Boolean) : [];
   const caps = {} as Caps;
@@ -88,17 +101,19 @@ export function validatePlan(input: any): { ok: true; plan: Omit<Plan, "id" | "u
   if (!name || name.length > 40) return { ok: false, message: "Paket adı 1–40 karakter olmalı." };
   if (!Number.isFinite(price) || price < 1 || price > 100000) return { ok: false, message: "Fiyat 1 ile 100.000 TL arasında olmalı." };
   if (!Number.isInteger(days) || days < 1 || days > 366) return { ok: false, message: "Süre 1–366 gün arasında olmalı." };
-  if (!Number.isInteger(dailyQuestions) || dailyQuestions < 1 || dailyQuestions > 1000) return { ok: false, message: "Günlük soru hakkı 1–1000 arasında olmalı." };
+  if (!Number.isInteger(weeklyQuestions) || weeklyQuestions < 1 || weeklyQuestions > 5000) return { ok: false, message: "Haftalık soru hakkı 1–5000 arasında olmalı." };
+  if (!Number.isInteger(scheduleDays) || scheduleDays < 1 || scheduleDays > 7) return { ok: false, message: "Programdaki gün sayısı 1–7 arasında olmalı." };
   if (badge.length > 40) return { ok: false, message: "Etiket en fazla 40 karakter olabilir." };
   if (features.length > 15 || features.some((f: string) => f.length > 120)) return { ok: false, message: "En fazla 15 madde, her biri en fazla 120 karakter." };
   if (!caps.solve && !caps.photo && !caps.topics) return { ok: false, message: "Pakette en az bir ana yetki (soru çözümü, fotoğraflı soru ya da konu anlatımı) açık olmalı." };
-  return { ok: true, plan: { name, price: Math.round(price * 100) / 100, days, dailyQuestions, badge, caps, features, active: input?.active !== false } };
+  return { ok: true, plan: { name, price: Math.round(price * 100) / 100, days, weeklyQuestions, scheduleOnly, scheduleDays, badge, caps, features, active: input?.active !== false } };
 }
 
 export async function savePlan(id: PlanId, p: Omit<Plan, "id" | "updatedAt">) {
   await seed();
   await q(
-    `UPDATE plans SET name = $2, price = $3, days = $4, daily_questions = $5, badge = $6, caps = $7, features = $8, active = $9, updated_at = NOW()
+    `UPDATE plans SET name = $2, price = $3, days = $4, weekly_questions = $5, schedule_only = $6, schedule_days = $7,
+       badge = $8, caps = $9, features = $10, active = $11, updated_at = NOW()
      WHERE id = $1`,
-    [id, p.name, p.price, p.days, p.dailyQuestions, p.badge, JSON.stringify(p.caps), JSON.stringify(p.features), p.active]);
+    [id, p.name, p.price, p.days, p.weeklyQuestions, p.scheduleOnly, p.scheduleDays, p.badge, JSON.stringify(p.caps), JSON.stringify(p.features), p.active]);
 }

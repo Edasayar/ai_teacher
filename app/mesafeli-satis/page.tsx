@@ -12,7 +12,7 @@ export default async function Page() {
       <h2>2. Konu</h2>
       <p>Alıcının elektronik ortamda satın aldığı dijital eğitim hizmetine (AI Öğretmen {ST.name} veya {PR.name} paketi) ilişkin tarafların hak ve yükümlülükleri, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği'ne göre düzenlenir.</p>
       <h2>3. Hizmet ve bedel</h2>
-      <p>{ST.name}: {ST.price} TL, {ST.days} gün, günde {ST.dailyQuestions} soru. {PR.name}: {PR.price} TL, {PR.days} gün, günde {PR.dailyQuestions} soru{PR.caps.topics ? " ve konu anlatımları" : ""}. Fiyatlara KDV dahildir. Paketler otomatik yenilenmez.</p>
+      <p>{ST.name}: {ST.price} TL, {ST.days} gün, haftada {ST.weeklyQuestions} soru. {PR.name}: {PR.price} TL, {PR.days} gün, haftada {PR.weeklyQuestions} soru{PR.caps.topics ? " ve konu anlatımları" : ""}. Fiyatlara KDV dahildir. Paketler otomatik yenilenmez.</p>
       <h2>4. İfa</h2>
       <p>Hizmet, ödemenin onaylanmasının ardından anında alıcının hesabında kullanıma açılır.</p>
       <h2>5. Cayma hakkı</h2>

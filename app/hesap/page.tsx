@@ -31,11 +31,12 @@ export default async function Hesap() {
             <dt>Paket</dt><dd>{a.planName}</dd>
             {a.endsAt && (<><dt>Bitiş</dt><dd>{date(a.endsAt)}</dd></>)}
             {a.plan === "trial" && (<><dt>Kalan deneme</dt><dd>{a.trialLeft} soru</dd></>)}
-            {(a.plan === "standard" || a.plan === "pro") && (<><dt>Bugün kalan</dt><dd>{a.remaining} / {a.dailyLimit} soru</dd></>)}
+            {(a.plan === "standard" || a.plan === "pro") && (<><dt>Bu hafta kalan</dt><dd>{a.remaining} / {a.weeklyLimit} soru</dd></>)}
             <dt>Konu anlatımı</dt><dd>{a.topics ? "Açık" : pro.caps.topics ? `${pro.name} pakette` : "Kapalı"}</dd>
           </dl>
           <div className="row" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 22 }}>
             <a className="btn red" href="/uygulama">Uygulamayı aç</a>
+            <Link className="btn ghost" href="/programim">Programım</Link>
             <Link className="btn ghost" href="/yetkilerim">Yetkilerim</Link>
             {a.plan !== "pro" && <Link className="btn ghost" href="/odeme/pro">{pro.name}'ya geç ({pro.price} TL)</Link>}
             {a.plan === "pro" && <Link className="btn ghost" href="/odeme/pro">Süreyi uzat</Link>}

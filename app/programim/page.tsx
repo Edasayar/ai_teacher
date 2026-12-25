@@ -1,0 +1,83 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentUser } from "@/lib/auth";
+import { getAccess } from "@/lib/access";
+import { getSchedule, maxDaysFor, weekReport } from "@/lib/schedule";
+import { todayTR, weekStart, addDays, DAY_NAMES, DAY_SHORT } from "@/lib/week";
+import ScheduleEditor from "./ScheduleEditor";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Programım · AI Öğretmen" };
+
+const LABEL = { done: "Yapıldı", missed: "Kaçırıldı", today: "Bugün", upcoming: "Sırada" } as const;
+const ICON = { done: "✓", missed: "✕", today: "●", upcoming: "○" } as const;
+const dm = (d: string) => new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+
+export default async function Programim() {
+  const u = await currentUser();
+  if (!u) redirect("/giris?next=/programim");
+  const [s, maxDays, a] = await Promise.all([getSchedule(u.id), maxDaysFor(u.id), getAccess(u)]);
+  const r = await weekReport(u.id, s);
+  const thisWeek = weekStart(todayTR());
+  const canChange = !s || (!s.locked && s.changedWeek !== thisWeek);
+  const why = !s ? null : s.locked ? "Programın yönetici tarafından kilitlendi; değiştirmek için bize yaz."
+    : s.changedWeek === thisWeek ? `Programını bu hafta değiştirdin. ${dm(addDays(thisWeek, 7))} Pazartesi yeniden değiştirebilirsin.` : null;
+  const today = todayTR();
+
+  let msg: { kind: string; text: string } | null = null;
+  if (r?.today?.status === "today") msg = { kind: "info", text: `Bugün saat ${r.today.t}'da dersin var. Hazır olduğunda uygulamayı aç.` };
+  else if (r?.today?.status === "missed") msg = { kind: "warn", text: "Bugünkü dersini kaçırdın. Gün bitmeden telafi edebilirsin." };
+  else if (r?.today?.status === "done") msg = { kind: "ok", text: "Bugünkü dersini tamamladın. Harika gidiyorsun!" };
+  else if (r && a.scheduleOnly) msg = { kind: "info", text: "Bugün ders günün değil. Hazır konu anlatımlarını yine de izleyebilirsin." };
+
+  return (
+    <div className="page pg"><div className="wrap">
+      <span className="eyebrow">Programım</span>
+      <h1>Haftalık ders programın</h1>
+      <p className="lead">Hangi günler ve saatte çalışacağını seç. Program hemen geçerli olur; takvimine ekleyip ders saatinde hatırlatma alabilirsin.</p>
+
+      {r && (
+        <section className="card pg-week" aria-labelledby="pg-w">
+          <div className="pg-wh">
+            <h2 id="pg-w">Bu hafta <span>{dm(thisWeek)} – {dm(addDays(thisWeek, 6))}</span></h2>
+            <div className="pg-stats">
+              <b>{r.done} / {r.total}</b> ders
+              {r.streak > 0 && <span className="streak" title="Programına eksiksiz uyduğun ardışık haftalar">🔥 {r.streak} hafta üst üste</span>}
+            </div>
+          </div>
+          {msg && <div className={`pg-msg ${msg.kind}`} role="status">{msg.text}</div>}
+          <ol className="pg-days">
+            {DAY_NAMES.map((name, i) => {
+              const date = addDays(thisWeek, i);
+              const x = r.days.find((y) => y.d === i + 1);
+              return (
+                <li key={i} className={`${x ? x.status : "off"}${date === today ? " now" : ""}`}>
+                  <span className="dn">{DAY_SHORT[i]}</span>
+                  <span className="dt">{dm(date)}</span>
+                  {x ? <><span className="ic" aria-hidden="true">{ICON[x.status]}</span><span className="st">{x.t} · {LABEL[x.status]}</span></>
+                    : s?.slots.some((y) => y.d === i + 1) ? <span className="st">Program öncesi</span> : <span className="st">Ders yok</span>}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="pg-cta">
+            <a className="btn red" href="/uygulama">Uygulamayı aç</a>
+            <a className="btn ghost" href="/api/schedule/ics" download>📅 Takvimime ekle</a>
+            <small>Takvim dosyası, ders saatinden 10 dakika önce telefonunda ya da bilgisayarında hatırlatma kurar.</small>
+          </div>
+        </section>
+      )}
+
+      <section className="card pg-edit" aria-labelledby="pg-e">
+        <h2 id="pg-e">{s ? "Programını düzenle" : "Programını oluştur"}</h2>
+        <p className="sub">
+          En fazla <b>{maxDays} gün</b> seçebilirsin. {s ? "Programını haftada bir değiştirebilirsin." : "İlk programından sonra haftada bir değişiklik yapabilirsin."}
+          {a.scheduleOnly && " Paketinde soru hakkı yalnızca seçtiğin ders günlerinde kullanılır; hazır konu anlatımları her gün açık."}
+        </p>
+        <ScheduleEditor initial={s?.slots || null} maxDays={maxDays} canChange={canChange} why={why} />
+      </section>
+
+      <p className="pg-more"><Link href="/yetkilerim">Yetkilerim</Link> · <Link href="/hesap">Hesabım</Link></p>
+    </div></div>
+  );
+}

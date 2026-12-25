@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { Plan, CapKey } from "@/lib/plans";
 
 type Cap = { key: CapKey; label: string; desc: string };
-type Draft = Omit<Plan, "updatedAt"> & { priceText: string; daysText: string; dailyText: string };
+type Draft = Omit<Plan, "updatedAt"> & { priceText: string; daysText: string; weeklyText: string; schedDaysText: string };
 
 const toDraft = (p: Plan): Draft => ({ ...p, features: [...p.features], caps: { ...p.caps },
-  priceText: String(p.price), daysText: String(p.days), dailyText: String(p.dailyQuestions) });
+  priceText: String(p.price), daysText: String(p.days), weeklyText: String(p.weeklyQuestions), schedDaysText: String(p.scheduleDays) });
 
 const tl = (n: number) => new Intl.NumberFormat("tr-TR").format(n);
 const when = (d: string | null) => d ? new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(d)) : "hiç düzenlenmedi";
@@ -87,10 +87,23 @@ export default function PlanEditor({ plans, capabilities }: { plans: Plan[]; cap
               <div className="row3">
                 <label>Fiyat (TL, KDV dahil)<input type="text" inputMode="decimal" value={d.priceText} onChange={(e) => set({ priceText: e.target.value })} /></label>
                 <label>Süre (gün)<input type="text" inputMode="numeric" value={d.daysText} onChange={(e) => set({ daysText: e.target.value })} /></label>
-                <label>Günlük soru hakkı<input type="text" inputMode="numeric" value={d.dailyText} onChange={(e) => set({ dailyText: e.target.value })} /></label>
+                <label>Haftalık soru hakkı<input type="text" inputMode="numeric" value={d.weeklyText} onChange={(e) => set({ weeklyText: e.target.value })} /></label>
               </div>
               <label className="check"><input type="checkbox" checked={d.active} onChange={(e) => set({ active: e.target.checked })} />
                 <span><b>Satışta</b> — kapatırsan paket sitede görünmez ve satın alınamaz. Mevcut aboneler süreleri bitene kadar kullanmaya devam eder.</span></label>
+          </div>
+          </section>
+
+          <section className="card">
+            <h2>Ders programı</h2>
+            <p className="sub">Öğrenci Programım sayfasında ders günlerini ve saatini seçer; program otomatik onaylanır, haftada bir değiştirilebilir.</p>
+            <div className="form">
+              <div className="row3">
+                <label>Programda en fazla gün<input type="text" inputMode="numeric" value={d.schedDaysText} onChange={(e) => set({ schedDaysText: e.target.value })} /></label>
+              </div>
+              <label className="check"><input type="checkbox" checked={d.scheduleOnly} onChange={(e) => set({ scheduleOnly: e.target.checked })} />
+                <span><b>Soru hakkı yalnızca ders günlerinde</b> — açıksa öğrenci programındaki günler dışında soru soramaz (hazır konu anlatımları her gün açık). Programı olmayan öğrenci her gün kullanabilir.</span></label>
+
             </div>
           </section>
 
@@ -143,7 +156,7 @@ export default function PlanEditor({ plans, capabilities }: { plans: Plan[]; cap
             {d.badge.trim() && <span className="badge">{d.badge}</span>}
             <h3>{d.name || "—"}</h3>
             <div className="price">{Number.isFinite(price) ? tl(price) : "—"} TL <small>/ {d.daysText || "—"} gün</small></div>
-            <div className="quota">Günde {d.dailyText || "—"} soru</div>
+            <div className="quota">Haftada {d.weeklyText || "—"} soru{d.scheduleOnly ? " · ders günlerinde" : " · her gün"}</div>
             <ul>{d.features.filter((f) => f.trim()).map((f, i) => <li key={i}>{f}</li>)}</ul>
             {!d.active && <span className="off">Satışta değil</span>}
           </div>
@@ -162,7 +175,7 @@ export default function PlanEditor({ plans, capabilities }: { plans: Plan[]; cap
 function payload(d: Draft) {
   return {
     name: d.name.trim(), badge: d.badge.trim(), active: d.active, caps: d.caps,
-    price: Number(d.priceText.replace(",", ".")), days: Number(d.daysText), dailyQuestions: Number(d.dailyText),
+    price: Number(d.priceText.replace(",", ".")), days: Number(d.daysText), weeklyQuestions: Number(d.weeklyText), scheduleOnly: d.scheduleOnly, scheduleDays: Number(d.schedDaysText),
     features: d.features.map((f) => f.trim()).filter(Boolean),
   };
 }

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { getAccess } from "@/lib/access";
+import { bump, getAccess } from "@/lib/access";
 import { getLesson, getTopic, topicDenied } from "@/lib/units";
 import { limited } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
-// Öğrenci: yayındaki hazır dersi verir. Yapay zekâ çalışmadığı için günlük haktan düşmez.
+// Öğrenci: yayındaki hazır dersi verir. Yapay zekâ çalışmadığı için haktan düşmez.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ code: "login_required", message: "Devam etmek için giriş yap." }, { status: 401 });
@@ -17,5 +17,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const l = await getLesson(Number(id));
   if (!l?.published) return NextResponse.json({ code: "not_ready", message: "Bu konunun hazır dersi yok." }, { status: 404 });
   const t = (await getTopic(id))!;
+  await bump(user.id, "lesson").catch(() => {});   // hak düşmez; yalnızca o gün ders yapıldığını kaydeder
   return NextResponse.json({ topic: { id: t.id, title: t.topic, unit: t.unit, exam: t.exam, subject: t.subject }, content: l.published });
 }

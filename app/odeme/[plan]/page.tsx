@@ -42,7 +42,7 @@ export default async function Odeme({ params, searchParams }: { params: Promise<
           <span className="eyebrow">Özet</span>
           <b style={{ fontSize: 22 }}>{plan.name} · {plan.days} gün</b>
           <div className="price">{plan.price} TL</div>
-          <span>Günde {plan.dailyQuestions} soru{plan.caps.topics ? " + ünite ünite konu anlatımı" : ""}</span>
+          <span>Haftada {plan.weeklyQuestions} soru{plan.caps.topics ? " + ünite ünite konu anlatımı" : ""}</span>
           <span style={{ color: "var(--chalk-dim)", fontSize: 15 }}>Otomatik yenilenmez. Süren devam ederken yeniden alırsan, yeni süre mevcut sürenin sonuna eklenir.</span>
         </aside>
       </div>

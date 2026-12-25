@@ -14,8 +14,9 @@ const FEATURES = [
 
 const FAQ = [
   ["Hangi sınıflar ve dersler var?", "Soru çözümü ortaokul ve lisenin bütün derslerinde çalışır: matematik, geometri, fizik, kimya, biyoloji, Türkçe, edebiyat, tarih, coğrafya, felsefe, İngilizce ve diğerleri. Konu anlatımlarında LGS ve TYT/AYT konuları yer alır; yeni konular sürekli eklenir."],
-  ["Standart ile Pro arasındaki fark ne?", "İkisinde de fotoğraflı soru çözümü, araya girme, yoklama soruları ve benzer soru var. Pro'da ayrıca ünite ünite konu anlatımı ve daha fazla günlük soru hakkı bulunur."],
-  ["Günlük soru hakkı nasıl sayılır?", "Tahtada çözdürdüğün her soru ve her benzer soru bir hak sayılır. Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez. Haklar her gece 00:00'da yenilenir."],
+  ["Standart ile Pro arasındaki fark ne?", "İkisinde de fotoğraflı soru çözümü, araya girme, yoklama soruları ve benzer soru var. Pro'da ayrıca ünite ünite konu anlatımı ve daha fazla haftalık soru hakkı bulunur."],
+  ["Soru hakkı nasıl sayılır?", "Soru hakkı haftalıktır ve her pazartesi 00:00'da yenilenir; haftanın istediğin gününde kullanırsın. Tahtada çözdürdüğün her soru ve her benzer soru bir hak sayılır. Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez."],
+  ["Ders programı nedir?", "Programım sayfasında haftanın ders günlerini ve saatini seçersin; program hemen geçerli olur ve haftada bir değiştirebilirsin. Takvimine ekleyip ders saatinde hatırlatma alırsın, programına uydukça serin büyür. Standart pakette soru hakkı ders günlerinde kullanılır."],
   ["Paket otomatik yenilenir mi?", "Hayır. Satın aldığın paket belirli bir süre (paket kartında yazar) geçerlidir; süre bitince istersen yeniden alırsın. Kartından habersiz çekim yapılmaz."],
   ["Yapay zekâ hata yapar mı?", "Yapabilir. Öğretmen her çözümü kendi içinde kontrol ederek anlatır ama emin olmadığın bir yeri öğretmenine ya da kitabına danışmanı öneririz."],
   ["Çocuğumun verileri nasıl korunuyor?", "18 yaşından küçük öğrenciler velisinin onayıyla kaydolur. Ses kayıtları saklanmaz; ayrıntılar KVKK aydınlatma metninde."],

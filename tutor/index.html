@@ -98,6 +98,12 @@ header p{margin:4px 0 0;color:var(--mute)}
 .unit.locked .subs button{opacity:.55;cursor:not-allowed}
 .ugrp{grid-column:1/-1;margin:10px 0 0;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .uempty{color:var(--mute);margin:0}
+.acct .ls{font-weight:600;border-radius:999px;padding:2px 10px;font-size:14px}
+.acct .ls.today{background:#eef4f0;color:var(--board)}
+.acct .ls.missed{background:#fff4e5;color:#8a4b00}
+.acct .ls.done{background:#e3f2e7;color:#1f6b3a}
+.acct .ls.off{background:#efece5;color:var(--mute)}
+.acct .ls.streak{background:#fff1e0;color:#9a4b00}
 .tfilter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .exams{display:inline-flex;gap:4px;background:#ece8df;border-radius:12px;padding:4px}
 .exams button{border:0;background:transparent;border-radius:9px;font-weight:700;min-height:40px;padding:6px 16px;color:var(--mute)}
@@ -963,6 +969,10 @@ function showErr(e) {
     : (e && e.message) || String(e);
   $("status").className = "status err";
   $("status").textContent = msg;
+  if (code === "not_lesson_day") {
+    const a = document.createElement("a"); a.href = "/programim"; a.textContent = "Programım";
+    $("status").appendChild(a);
+  }
   if (["no_plan", "quota", "pro_required", "not_in_plan"].includes(code)) {
     const a = document.createElement("a"); a.href = "/paketler"; a.textContent = code === "quota" ? "Paketleri gör" : "Paket seç";
     $("status").appendChild(a);
@@ -1138,10 +1148,18 @@ function renderPrep(msg, kind) {
 function renderAcct(a) {
   if (!a || !a.loggedIn) return;
   const left = a.plan === "trial" ? `Ücretsiz deneme: <b>${a.trialLeft}</b> soru kaldı`
-    : a.plan === "none" ? `<b>Paketin yok</b>` : `Bugün kalan: <b>${a.remaining}</b>/${a.dailyLimit} soru`;
-  $("acct").innerHTML = `<span>Merhaba ${esc(a.name)}</span><span>${esc(a.planName)}</span><span>${left}</span><span class="sp"></span>
+    : a.plan === "none" ? `<b>Paketin yok</b>` : `Bu hafta kalan: <b>${a.remaining}</b>/${a.weeklyLimit} soru`;
+  // Ders programı: bugünkü ders durumu ve seri
+  const L = a.lesson;
+  const lessonTxt = !L ? `<a href="/programim">📅 Ders programı oluştur</a>`
+    : L.today?.status === "today" ? `<span class="ls today">📅 Bugün ${esc(L.today.t)} dersin var</span>`
+    : L.today?.status === "missed" ? `<span class="ls missed">Bugünkü dersini kaçırdın, şimdi telafi et</span>`
+    : L.today?.status === "done" ? `<span class="ls done">✓ Bugünkü dersin tamam</span>`
+    : a.scheduleOnly && !a.lessonDay ? `<span class="ls off">Bugün ders günün değil</span>` : "";
+  const streak = L && L.streak > 0 ? `<span class="ls streak">🔥 ${L.streak} hafta</span>` : "";
+  $("acct").innerHTML = `<span>Merhaba ${esc(a.name)}</span><span>${esc(a.planName)}</span><span>${left}</span>${lessonTxt}${streak}<span class="sp"></span>
     ${a.plan !== "pro" ? `<a href="/paketler">${a.plan === "standard" ? "Pro'ya geç" : "Paket seç"}</a>` : ""}
-    <a href="/yetkilerim">Yetkilerim</a><a href="/hesap">Hesabım</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
+    <a href="/programim">Programım</a><a href="/yetkilerim">Yetkilerim</a><a href="/hesap">Hesabım</a><form method="post" action="/api/auth/logout"><button class="link" type="submit">Çıkış</button></form>`;
   $("acct").hidden = false;
   topicsLocked = !a.topics;
   $("lock").hidden = !topicsLocked;
@@ -1248,7 +1266,13 @@ $("mic").addEventListener("click", () => {
     let info = null;
     try { info = await pl.get(); } catch {}
     renderAcct(info);
-    pl.onChange(a => { info = { ...(info || {}), ...a }; renderAcct(info); });
+    pl.onChange(a => {
+      info = { ...(info || {}), ...a };
+      // Ders gününde ilk soru sorulunca bugünkü ders "tamam" sayılır.
+      const L = info.lesson;
+      if (L && L.today && L.today.status !== "done") info.lesson = { ...L, today: { ...L.today, status: "done" }, done: L.done + 1, missed: Math.max(0, L.missed - (L.today.status === "missed" ? 1 : 0)) };
+      renderAcct(info);
+    });
   }
   if (!sample) {
     $("status").className = "status err";
