@@ -10,6 +10,8 @@ export default function Page() {
       <p>Üyelik sözleşmesinin kurulması ve ifası, ödeme ve faturalandırma, hizmetin sunulması ve güvenliği, yasal yükümlülüklerin yerine getirilmesi. <P>[Hukuki sebepleri KVKK m.5 kapsamında ayrıntılandırın.]</P></p>
       <h2>Aktarım</h2>
       <p>Ödemeler için iyzico'ya; soruların çözümü için yapay zekâ hizmet sağlayıcısına (Anthropic); <P>[ses hizmeti kullanılıyorsa sağlayıcı adı]</P>; barındırma hizmeti sağlayıcısına. Yurt dışına aktarım için <P>[KVKK m.9 kapsamındaki dayanak]</P>.</p>
+      <h2>E-posta bülteni</h2>
+      <p>Anasayfadaki formdan abone olursanız e-posta adresinizi, abonelik ve onay tarihlerini ve isteğin geldiği IP adresini, açık rızanıza dayanarak kampanya, duyuru ve haber e-postaları göndermek için işleriz. Abonelik, size gönderilen onay bağlantısına tıkladığınızda başlar. Her e-postanın altındaki bağlantıyla istediğiniz an abonelikten çıkabilirsiniz. Ticari elektronik ileti onayları İleti Yönetim Sistemi'ne (İYS) <P>[İYS kaydı ve marka bilgisi]</P> bildirilir.</p>
       <h2>18 yaşından küçük kullanıcılar</h2>
       <p>18 yaşından küçük kullanıcılar hizmeti veli veya vasilerinin onayıyla kullanır.</p>
       <h2>Saklama ve silme</h2>

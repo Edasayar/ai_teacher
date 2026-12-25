@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Pricing from "./components/Pricing";
 import SubjectBoard from "./components/SubjectBoard";
+import Newsletter from "./components/Newsletter";
 import { IconBoard, IconBook, IconCamera, IconCheck, IconHand, IconRepeat } from "./components/Icons";
 import { TRIAL_QUESTIONS } from "@/lib/config";
 import { getUnits } from "@/lib/units";
@@ -234,6 +235,8 @@ export default async function Home() {
           <Link className="btn red lg" href="/kayit">Ücretsiz üye ol</Link>
         </div>
       </section>
+
+      <Newsletter />
     </>
   );
 }

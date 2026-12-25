@@ -173,6 +173,32 @@ DO $$ BEGIN
   END IF;
 END $$;
 ALTER TABLE plans ADD COLUMN IF NOT EXISTS schedule_days INTEGER NOT NULL DEFAULT 5;
+-- E-posta bülteni: anasayfadan abone olanlar (çift onaylı: onay bağlantısına tıklayınca aktif olur)
+CREATE TABLE IF NOT EXISTS subscribers (
+  email        TEXT PRIMARY KEY,
+  token        TEXT NOT NULL UNIQUE,
+  status       TEXT NOT NULL DEFAULT 'pending',
+  source       TEXT NOT NULL DEFAULT 'anasayfa',
+  ip           TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  mailed_at    TIMESTAMPTZ,
+  confirmed_at TIMESTAMPTZ,
+  unsub_at     TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS campaigns (
+  id         TEXT PRIMARY KEY,
+  subject    TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  link_url   TEXT,
+  link_text  TEXT,
+  status     TEXT NOT NULL DEFAULT 'sending',
+  total      INTEGER NOT NULL DEFAULT 0,
+  sent       INTEGER NOT NULL DEFAULT 0,
+  failed     INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  done_at    TIMESTAMPTZ
+);
 -- Öğrencinin ders programı: slots = [{"d":1,"t":"19:00"}] (d: 1 Pazartesi … 7 Pazar)
 CREATE TABLE IF NOT EXISTS schedules (
   user_id      TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

@@ -5,14 +5,14 @@ import { SITE_NAME } from "./config";
 
 export const mailConfigured = () => !!process.env.SMTP_HOST;
 
-export async function sendMail(m: { to: string; subject: string; html: string; text: string }): Promise<{ sent: boolean; mode: "smtp" | "outbox" }> {
+export async function sendMail(m: { to: string; subject: string; html: string; text: string; headers?: Record<string, string> }): Promise<{ sent: boolean; mode: "smtp" | "outbox" }> {
   if (mailConfigured()) {
-    const m: any = await import("nodemailer");
-    const nodemailer = (m.default || m) as typeof import("nodemailer");
+    const mod: any = await import("nodemailer");
+    const nodemailer = (mod.default || mod) as typeof import("nodemailer");
     const port = Number(process.env.SMTP_PORT || 587);
     const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465,
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined });
-    await t.sendMail({ from: process.env.MAIL_FROM || `${SITE_NAME} <${process.env.SMTP_USER}>`, to: m.to, subject: m.subject, html: m.html, text: m.text });
+    await t.sendMail({ from: process.env.MAIL_FROM || `${SITE_NAME} <${process.env.SMTP_USER}>`, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: m.headers });
     return { sent: true, mode: "smtp" };
   }
   const dir = path.join(process.cwd(), ".data", "outbox");
