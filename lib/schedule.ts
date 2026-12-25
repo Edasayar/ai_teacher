@@ -1,5 +1,6 @@
 // Ders programı: öğrenci haftanın en fazla N gününü ve saatini seçer. Program otomatik onaylanır;
 // öğrenci haftada bir kez değiştirebilir, yönetici her zaman düzenleyip kilitleyebilir.
+import { LESSON_GOAL } from "./config";
 import { q } from "./db";
 import { getPlan } from "./plans";
 import { activePlan } from "./access";
@@ -66,16 +67,36 @@ export async function saveByAdmin(userId: string, slots: Slot[] | null, locked: 
     [userId, JSON.stringify(slots || []), locked, slots ? JSON.stringify(slots) : null]);
 }
 
-/** Öğrencinin çalıştığı günler: soru, deneme, araya girme ya da hazır ders kaydı olan günler. */
+/** Günlük ders kuralının başladığı gün: bundan önceki günler eski kurala göre (o gün çalışıldıysa) sayılır. */
+async function ruleStart(): Promise<string> {
+  const { rows } = await q("SELECT value FROM app_meta WHERE key = 'study_rule_from'");
+  if (rows[0]) return rows[0].value;
+  const d = todayTR();
+  await q("INSERT INTO app_meta (key, value) VALUES ('study_rule_from', $1) ON CONFLICT DO NOTHING", [d]);
+  return (await q("SELECT value FROM app_meta WHERE key = 'study_rule_from'")).rows[0].value;
+}
+
+/** Bir günün ders puanı: sonuna kadar izlenen çözümler ve konu anlatımları. */
+export async function dayPoints(userId: string, day = todayTR()): Promise<number> {
+  const { rows } = await q("SELECT COALESCE(SUM(points), 0) AS p FROM study_log WHERE user_id = $1 AND day = $2::date", [userId, day]);
+  return Number(rows[0]?.p || 0);
+}
+
+/** Dersin yapıldığı günler: günlük ders hedefine (LESSON_GOAL puan) ulaşılan günler. */
 export async function attendedDays(userIds: string[], from: string, to: string): Promise<Map<string, Set<string>>> {
   const out = new Map<string, Set<string>>();
   if (!userIds.length) return out;
+  const add = (u: string, d: string) => { const s = out.get(u) || new Set<string>(); s.add(dateStr(d)!); out.set(u, s); };
   const { rows } = await q(
-    `SELECT user_id, day::text AS day FROM usage WHERE user_id = ANY($1::text[]) AND day >= $2::date AND day <= $3::date
-       AND kind IN ('question', 'trial', 'ask', 'lesson') AND count > 0`, [userIds, from, to]);
-  for (const r of rows) {
-    const s = out.get(r.user_id) || new Set<string>();
-    s.add(dateStr(r.day)!); out.set(r.user_id, s);
+    `SELECT user_id, day::text AS day FROM study_log WHERE user_id = ANY($1::text[]) AND day >= $2::date AND day <= $3::date
+     GROUP BY user_id, day HAVING SUM(points) >= $4`, [userIds, from, to, LESSON_GOAL]);
+  for (const r of rows) add(r.user_id, r.day);
+  const start = await ruleStart();
+  if (from < start) {
+    const { rows: old } = await q(
+      `SELECT DISTINCT user_id, day::text AS day FROM usage WHERE user_id = ANY($1::text[]) AND day >= $2::date AND day < $3::date
+         AND kind IN ('question', 'trial', 'ask', 'lesson') AND count > 0`, [userIds, from, start]);
+    for (const r of old) add(r.user_id, r.day);
   }
   return out;
 }

@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { LESSON_GOAL } from "@/lib/config";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { getAccess } from "@/lib/access";
-import { getSchedule, maxDaysFor, weekReport } from "@/lib/schedule";
+import { getSchedule, maxDaysFor, weekReport, dayPoints } from "@/lib/schedule";
 import { todayTR, weekStart, addDays, DAY_NAMES, DAY_SHORT } from "@/lib/week";
 import ScheduleEditor from "./ScheduleEditor";
 
@@ -23,10 +24,12 @@ export default async function Programim() {
   const why = !s ? null : s.locked ? "Programın yönetici tarafından kilitlendi; değiştirmek için bize yaz."
     : s.changedWeek === thisWeek ? `Programını bu hafta değiştirdin. ${dm(addDays(thisWeek, 7))} Pazartesi yeniden değiştirebilirsin.` : null;
   const today = todayTR();
+  const pts = Math.min(await dayPoints(u.id), LESSON_GOAL), left = LESSON_GOAL - pts;
+  const need = `${left} soru çözümünü sonuna kadar izle ya da bir konu anlatımını bitir`;
 
   let msg: { kind: string; text: string } | null = null;
-  if (r?.today?.status === "today") msg = { kind: "info", text: `Bugün saat ${r.today.t}'da dersin var. Hazır olduğunda uygulamayı aç.` };
-  else if (r?.today?.status === "missed") msg = { kind: "warn", text: "Bugünkü dersini kaçırdın. Gün bitmeden telafi edebilirsin." };
+  if (r?.today?.status === "today") msg = { kind: "info", text: pts ? `Bugünkü dersin sürüyor: ${pts}/${LESSON_GOAL}. Tamamlamak için ${need}.` : `Bugün saat ${r.today.t}'da dersin var. Dersi tamamlamak için ${LESSON_GOAL} soru çözümünü sonuna kadar izle ya da bir konu anlatımını bitir.` };
+  else if (r?.today?.status === "missed") msg = { kind: "warn", text: `Bugünkü dersin henüz tamamlanmadı (${pts}/${LESSON_GOAL}). Gün bitmeden telafi edebilirsin: ${need}.` };
   else if (r?.today?.status === "done") msg = { kind: "ok", text: "Bugünkü dersini tamamladın. Harika gidiyorsun!" };
   // Seri ödülü: geçen hafta eksiksizse bu hafta ek hak; değilse bu hafta tamamlarsa gelecek hafta kazanır.
   const reward = a.streakBonus <= 0 ? null

@@ -799,6 +799,7 @@ async function runFrom(i) {
 
 /** Ders bitti: benzer soruyu kendiliğinden açma, düğmeyi öne çıkar. */
 function lessonDone() {
+  track({ type: "complete", ...(lesson.topicId != null ? { topicId: lesson.topicId } : {}) });
   $("similar").classList.add("primary");
   if (planCaps?.practice === false) return;
   $("cap").innerHTML = esc(lesson.steps[current].say) + `<span class="you" style="margin-top:6px">${lesson.topic ? "Bu konudan bir soru çözmek istersen “🔁 Benzer soru”ya bas." : "Pekiştirmek istersen “🔁 Benzer soru”ya bas."}</span>`;
@@ -1222,11 +1223,11 @@ async function startTopic(u, t) {
     }
     if (!o) o = await askClaude(TOPIC_PROMPT(u.title, t.title, { exam: u.exam, subject: u.subject }),
       { modelTier: "complex", purpose: "topic", ...(t.id != null ? { topicId: t.id } : {}) }, [], false, "w", false);
-    playTopic(u.title, t.title, o, { hid: o.__hid || null, subject: u.subject });
+    playTopic(u.title, t.title, o, { hid: o.__hid || null, subject: u.subject, topicId: o.__hid ? null : t.id });
   } catch (e) { setBusy(false, ""); showErr(e); }
 }
 function playTopic(unit, sub, o, meta = {}) {
-  lesson = { question_text: `${unit} – ${sub}`, work: o.work, answer: "-", topic: true, image: null, hid: meta.hid || null, subject: meta.subject || null, topicTitle: sub,
+  lesson = { question_text: `${unit} – ${sub}`, work: o.work, answer: "-", topic: true, image: null, hid: meta.hid || null, topicId: meta.topicId ?? null, subject: meta.subject || null, topicTitle: sub,
     steps: o.steps.map(st => ({ say: st.say, board: st.board, ...(st.quiz ? { quiz: { ...st.quiz, kind: "check" } } : {}) })) };
   askN = 0; thread = [];
   $("empty")?.remove();
@@ -1310,9 +1311,8 @@ function renderAcct(a) {
     : `<span class="chip" title="Haklar pazartesi yenilenir">📝 Bu hafta <b>${a.remaining}</b>/${a.weeklyLimit} soru<span class="mini"><i style="width:${pct}%"></i></span></span>${a.bonus > 0 ? `<span class="chip gift" title="Geçen hafta programına eksiksiz uydun">🎁 +${a.bonus} ödül</span>` : ""}`;
   const L = a.lesson;
   const lessonTxt = !L ? `<a class="chip" href="/programim">📅 Ders programı oluştur</a>`
-    : L.today?.status === "today" ? `<a class="chip today" href="/programim">📅 Bugün ${esc(L.today.t)} dersin var</a>`
-    : L.today?.status === "missed" ? `<a class="chip missed" href="/programim">Bugünkü dersini kaçırdın, şimdi telafi et</a>`
-    : L.today?.status === "done" ? `<a class="chip done" href="/programim">✓ Bugünkü dersin tamam</a>` : "";
+    : L.today?.status === "done" ? `<a class="chip done" href="/programim">✓ Bugünkü dersin tamam</a>`
+    : L.today ? `<a class="chip ${L.today.status === "missed" ? "missed" : "today"}" href="/programim" title="Sonuna kadar izlediğin her çözüm 1 puan, bitirdiğin konu anlatımı ${L.goal || 3} puan">📅 ${L.today.status === "missed" ? "Dersini telafi et" : `Bugünkü ders · ${esc(L.today.t)}`}: <b>${L.points || 0}/${L.goal || 3}</b><span class="mini"><i style="width:${Math.round((L.points || 0) / (L.goal || 3) * 100)}%"></i></span></a>` : "";
   const streak = L && L.streak > 0 ? `<span class="chip streak">🔥 ${L.streak} hafta</span>` : "";
   const voice = document.querySelector(".voice");
   $("acct").innerHTML = `${quota}${lessonTxt}${streak}<span class="sp"></span>`;
@@ -1441,10 +1441,8 @@ $("mic").addEventListener("click", () => {
     try { info = await pl.get(); } catch {}
     renderAcct(info);
     pl.onChange(a => {
+      // Kalan hak ya da ders durumu değişti (ders, sonuna kadar izlenen çözümlerle tamamlanır).
       info = { ...(info || {}), ...a };
-      // Ders gününde ilk soru sorulunca bugünkü ders "tamam" sayılır.
-      const L = info.lesson;
-      if (L && L.today && L.today.status !== "done") info.lesson = { ...L, today: { ...L.today, status: "done" }, done: L.done + 1, missed: Math.max(0, L.missed - (L.today.status === "missed" ? 1 : 0)) };
       renderAcct(info);
     });
   }

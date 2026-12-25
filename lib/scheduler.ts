@@ -5,7 +5,8 @@ import { todayTR, minutesNowTR, weekdayOf, weekStart, toMinutes } from "./week";
 import { sendPush } from "./push";
 import { sendMail, layout, escHtml as esc } from "./mail";
 import { DEFAULT_PREFS, sendParentReport } from "./notify";
-import { SITE_NAME } from "./config";
+import { SITE_NAME, LESSON_GOAL } from "./config";
+import { dayPoints } from "./schedule";
 import type { User } from "./auth";
 
 export const baseUrl = () => (process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, "");
@@ -35,13 +36,12 @@ export async function tick(now = new Date()) {
     if (!slot) continue;
     const t = toMinutes(slot.t);
     const prefs = { ...DEFAULT_PREFS, ...(typeof r.notify === "string" ? JSON.parse(r.notify) : r.notify || {}) };
-    const studied = async () => (await q(
-      `SELECT 1 FROM usage WHERE user_id = $1 AND day = $2 AND kind IN ('question','trial','ask','lesson') AND count > 0 LIMIT 1`, [r.user_id, today])).rows.length > 0;
+    const studied = async () => (await dayPoints(r.user_id, today)) >= LESSON_GOAL;
     try {
       if (prefs.lesson && mins >= t - 10 && mins < t + 5 && !(await studied()) && (await once(r.user_id, "lesson", today)))
         await remind(r, prefs, "Dersin 10 dakika sonra", `${r.name.split(" ")[0]}, bugün saat ${slot.t}'da dersin var. Hazır olduğunda uygulamayı aç.`, "ders");
       if (prefs.late && mins >= t + 90 && mins < t + 120 && !(await studied()) && (await once(r.user_id, "late", today)))
-        await remind(r, prefs, "Bugünkü dersini kaçırmak üzeresin", "Henüz çalışmadın. Bir soru çözmen ya da bir konu izlemen bugünkü dersi tamamlar; serini ve haftalık ödülünü koru.", "ders");
+        await remind(r, prefs, "Bugünkü dersini kaçırmak üzeresin", `Bugünkü dersin henüz tamamlanmadı. ${LESSON_GOAL} soru çözümünü sonuna kadar izle ya da bir konu anlatımını bitir; serini ve haftalık ödülünü koru.`, "ders");
     } catch (e) { console.error("Hatırlatma gönderilemedi:", e); }
   }
   // Pazartesi 09:00'dan sonra: veliye geçen haftanın özeti

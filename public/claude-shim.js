@@ -58,11 +58,34 @@
     return sample;
   }
 
+  /* ---------------- Hesap değişti mi? ----------------
+     Tarayıcı tek oturum çerezi tutar: başka sekmede farklı hesapla giriş yapılırsa bu sekme de o hesapla çalışır.
+     Sekmeye dönülünce hesap değişmişse (ya da çıkış yapılmışsa) sayfa yenilenir; yanlış adla soru sorulmaz. */
+  let accountId = null, watching = false;
+  function watchAccount(id) {
+    accountId = id || null;
+    if (watching) return;
+    watching = true;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const r = await fetch("/api/me", { cache: "no-store" });
+        const me = r.ok ? await r.json() : null;
+        if ((me && me.id || null) !== accountId) location.reload();
+      } catch {}
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+  }
+
   /* ---------------- Öğrenme kaydı: yoklama sonuçları ve araya girmeler ---------------- */
   // Tahta, ders sırasındaki olayları buradan bildirir (geçmiş ve zayıf konu analizi için). Hata olursa sessizce geçer.
   window.aioTrack = (ev) => {
     try {
-      fetch("/api/history/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ev), keepalive: true }).catch(() => {});
+      fetch("/api/history/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ev), keepalive: true })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d && "lesson" in d) window.dispatchEvent(new CustomEvent("aio-access", { detail: { lesson: d.lesson } })); })
+        .catch(() => {});
     } catch {}
   };
 
@@ -181,7 +204,12 @@
       else if (name === "tts") v = cfg.tts ? makeTts() : null;   // yoksa sayfa tarayıcı sesine geçer
       else if (name === "dictation") v = makeDictation();
       else if (name === "plan") v = {   // üyelik: paket, kalan hak (yalnızca bu sürümde var; Claude içinde null)
-        async get() { const r = await fetch("/api/me", { cache: "no-store" }); return r.ok ? r.json() : null; },
+        async get() {
+          const r = await fetch("/api/me", { cache: "no-store" });
+          const me = r.ok ? await r.json() : null;
+          watchAccount(me && me.id);
+          return me;
+        },
         onChange(cb) { window.addEventListener("aio-access", (e) => cb(e.detail)); },
       };
       made[name] = v;

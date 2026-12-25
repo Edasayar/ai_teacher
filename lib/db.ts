@@ -144,6 +144,16 @@ CREATE TABLE IF NOT EXISTS user_badges (
   earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (user_id, code)
 );
+-- Sonuna kadar izlenen çözümler ve konu anlatımları (günlük dersin tamamlanması bunlara göre sayılır)
+CREATE TABLE IF NOT EXISTS study_log (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day     DATE NOT NULL,
+  ref     TEXT NOT NULL,
+  kind    TEXT NOT NULL,
+  points  INTEGER NOT NULL,
+  at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, day, ref)
+);
 -- Gönderilen hatırlatma ve e-postalar (aynı şey iki kez gitmesin)
 CREATE TABLE IF NOT EXISTS sent_log (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
