@@ -7,8 +7,8 @@ import PasswordField from "../components/PasswordField";
 
 export const metadata = { title: "Üye ol · AI Öğretmen" };
 
-const GRADES: [string, string][] = [["", "Seç (isteğe bağlı)"], ["5", "5. sınıf"], ["6", "6. sınıf"], ["7", "7. sınıf"], ["8", "8. sınıf"], ["9", "9. sınıf"], ["10", "10. sınıf"], ["11", "11. sınıf"], ["12", "12. sınıf"], ["mezun", "Mezun"]];
-const GOALS: [string, string][] = [["", "Seç (isteğe bağlı)"], ["LGS", "LGS hazırlık"], ["TYT", "TYT hazırlık"], ["AYT", "AYT hazırlık"], ["okul", "Okul derslerine destek"]];
+const GRADES: [string, string][] = [["", "Seç"], ["5", "5. sınıf"], ["6", "6. sınıf"], ["7", "7. sınıf"], ["8", "8. sınıf"], ["9", "9. sınıf"], ["10", "10. sınıf"], ["11", "11. sınıf"], ["12", "12. sınıf"], ["mezun", "Mezun"]];
+const GOALS: [string, string][] = [["", "Seç"], ["LGS", "LGS hazırlık"], ["TYT", "TYT hazırlık"], ["AYT", "AYT hazırlık"], ["okul", "Okul derslerine destek"]];
 
 export default async function Kayit({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -23,10 +23,9 @@ export default async function Kayit({ searchParams }: { searchParams: Promise<Re
         <label>E-posta<input type="email" name="email" autoComplete="email" required /></label>
         <PasswordField autoComplete="new-password" strength />
         <div className="row2">
-          <label>Sınıf<select name="grade" defaultValue="">{GRADES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-          <label>Hedef<select name="goal" defaultValue="">{GOALS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+          <label title="Öğretmen anlatımını sınıfına göre ayarlar; sonra profilinden değiştirebilirsin.">Sınıf <span className="opt">isteğe bağlı</span><select name="grade" defaultValue="">{GRADES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+          <label title="Konu anlatımları hedef sınavınla açılır.">Hedef <span className="opt">isteğe bağlı</span><select name="goal" defaultValue="">{GOALS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
         </div>
-        <p className="hint" style={{ margin: "-6px 0 0" }}>Öğretmen anlatımını sınıfına göre ayarlar. Sonra profilinden değiştirebilirsin.</p>
         <label className="check"><input type="checkbox" name="consent" required />
           <span>18 yaşından büyüğüm ya da velimin onayıyla kaydoluyorum.</span></label>
         <label className="check"><input type="checkbox" name="terms" required />
