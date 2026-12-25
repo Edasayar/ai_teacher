@@ -8,7 +8,7 @@ export default function Page() {
       <h2>Hesap</h2>
       <p>Hesabını başkasıyla paylaşamazsın. 18 yaşından küçüksen hizmeti velinin onayıyla kullanırsın.</p>
       <h2>Kullanım sınırları</h2>
-      <p>Paketler haftalık soru hakkı içerir; pakete göre soru hakkı yalnızca öğrencinin seçtiği ders günlerinde kullanılabilir. Hizmeti otomatik araçlarla ya da hakları aşacak biçimde kullanmak yasaktır.</p>
+      <p>Paketler haftalık soru hakkı içerir; ders programına eksiksiz uyan öğrenci, pakette belirtilen ek soru hakkını bir sonraki hafta için ödül olarak kazanır. Hizmeti otomatik araçlarla ya da hakları aşacak biçimde kullanmak yasaktır.</p>
       <h2>Yüklediğin içerik</h2>
       <p>Gönderdiğin soru görsellerinin ve metinlerinin paylaşım hakkına sahip olduğundan emin ol. <P>[İçerik ve telif hükümleri]</P></p>
       <h2>İletişim</h2>

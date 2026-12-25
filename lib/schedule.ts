@@ -86,7 +86,7 @@ export type WeekReport = {
   days: { d: number; t: string; date: string; status: DayStatus }[];
   done: number; total: number; missed: number;
   today: { t: string; status: DayStatus } | null;   // bugün ders günü mü, durumu
-  streak: number;                                    // programa tam uyulan ardışık geçmiş haftalar
+  streak: number;                                    // programa tam uyulan ardışık geçmiş haftalar (>0: geçen hafta eksiksiz)
   onTrack: boolean;                                  // bu hafta kaçırılan ders yok
 };
 
@@ -106,10 +106,12 @@ export function buildReport(s: Schedule, attended: Set<string>, now = new Date()
     .filter((x) => x.date >= created);
   const todaySlot = days.find((x) => x.date === today);
   // Seri: programın oluşturulduğu haftadan sonra, geçen haftadan geriye doğru eksiksiz haftalar.
-  const firstWeek = weekStart(todayTR(new Date(s.createdAt)));
+  // Oluşturma haftasında yalnızca oluşturma gününden sonraki dersler sayılır.
+  const firstWeek = weekStart(created);
   let streak = 0;
   for (let w = addDays(ws, -7); w >= firstWeek && streak < 52; w = addDays(w, -7)) {
-    if (s.slots.every((x) => attended.has(addDays(w, x.d - 1)))) streak++; else break;
+    const due = s.slots.map((x) => addDays(w, x.d - 1)).filter((date) => date >= created);
+    if (due.length && due.every((date) => attended.has(date))) streak++; else break;
   }
   const missed = days.filter((x) => x.status === "missed").length;
   return { weekStart: ws, days, done: days.filter((x) => x.status === "done").length, total: days.length, missed,
@@ -122,11 +124,6 @@ export async function weekReport(userId: string, s?: Schedule | null): Promise<W
   const today = todayTR();
   const att = await attendedDays([userId], addDays(weekStart(today), -7 * 53), today);
   return buildReport(sch, att.get(userId) || new Set());
-}
-
-/** Bugün ders günü mü? (Paket "yalnızca ders günlerinde" ise soru hakkı buna göre açılır.) */
-export function isLessonDay(s: Schedule | null, date = todayTR()) {
-  return !s || !s.slots.length || s.slots.some((x) => x.d === weekdayOf(date));
 }
 
 /** Takvim dosyası: her ders günü için haftalık tekrar eden etkinlik ve 10 dakika önce hatırlatma. */

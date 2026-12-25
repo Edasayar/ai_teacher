@@ -28,7 +28,13 @@ export default async function Programim() {
   if (r?.today?.status === "today") msg = { kind: "info", text: `Bugün saat ${r.today.t}'da dersin var. Hazır olduğunda uygulamayı aç.` };
   else if (r?.today?.status === "missed") msg = { kind: "warn", text: "Bugünkü dersini kaçırdın. Gün bitmeden telafi edebilirsin." };
   else if (r?.today?.status === "done") msg = { kind: "ok", text: "Bugünkü dersini tamamladın. Harika gidiyorsun!" };
-  else if (r && a.scheduleOnly) msg = { kind: "info", text: "Bugün ders günün değil. Hazır konu anlatımlarını yine de izleyebilirsin." };
+  // Seri ödülü: geçen hafta eksiksizse bu hafta ek hak; değilse bu hafta tamamlarsa gelecek hafta kazanır.
+  const reward = a.streakBonus <= 0 ? null
+    : a.bonus > 0 ? { kind: "gift", text: `🎁 Geçen haftaki derslerinin hepsini yaptın: bu hafta +${a.bonus} soru hakkı kazandın (toplam ${a.weeklyLimit}).${r && r.total ? " Bu haftayı da tamamlarsan ödül devam eder." : ""}` }
+    : r && r.total ? (r.missed > 0
+        ? { kind: "info", text: `Bu hafta ${r.missed} dersini kaçırdığın için gelecek haftanın +${a.streakBonus} soru ödülü bu sefer yok. Gelecek hafta programına tam uyarsan ödülü yeniden kazanırsın.` }
+        : { kind: "info", text: `🎁 Bu haftaki derslerinin hepsini yaparsan gelecek hafta +${a.streakBonus} soru hakkı kazanırsın.` })
+    : null;
 
   return (
     <div className="page pg"><div className="wrap">
@@ -46,6 +52,7 @@ export default async function Programim() {
             </div>
           </div>
           {msg && <div className={`pg-msg ${msg.kind}`} role="status">{msg.text}</div>}
+          {reward && <div className={`pg-msg ${reward.kind}`}>{reward.text}</div>}
           <ol className="pg-days">
             {DAY_NAMES.map((name, i) => {
               const date = addDays(thisWeek, i);
@@ -72,7 +79,7 @@ export default async function Programim() {
         <h2 id="pg-e">{s ? "Programını düzenle" : "Programını oluştur"}</h2>
         <p className="sub">
           En fazla <b>{maxDays} gün</b> seçebilirsin. {s ? "Programını haftada bir değiştirebilirsin." : "İlk programından sonra haftada bir değişiklik yapabilirsin."}
-          {a.scheduleOnly && " Paketinde soru hakkı yalnızca seçtiğin ders günlerinde kullanılır; hazır konu anlatımları her gün açık."}
+          {a.streakBonus > 0 && ` Programındaki derslerin hepsini yaptığın her haftanın ardından, sonraki hafta +${a.streakBonus} soru hakkı kazanırsın.`}
         </p>
         <ScheduleEditor initial={s?.slots || null} maxDays={maxDays} canChange={canChange} why={why} />
       </section>

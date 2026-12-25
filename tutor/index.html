@@ -102,7 +102,7 @@ header p{margin:4px 0 0;color:var(--mute)}
 .acct .ls.today{background:#eef4f0;color:var(--board)}
 .acct .ls.missed{background:#fff4e5;color:#8a4b00}
 .acct .ls.done{background:#e3f2e7;color:#1f6b3a}
-.acct .ls.off{background:#efece5;color:var(--mute)}
+.acct .ls.gift{background:#fbefd2;color:#7a5200;margin-left:4px}
 .acct .ls.streak{background:#fff1e0;color:#9a4b00}
 .tfilter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .exams{display:inline-flex;gap:4px;background:#ece8df;border-radius:12px;padding:4px}
@@ -969,10 +969,6 @@ function showErr(e) {
     : (e && e.message) || String(e);
   $("status").className = "status err";
   $("status").textContent = msg;
-  if (code === "not_lesson_day") {
-    const a = document.createElement("a"); a.href = "/programim"; a.textContent = "Programım";
-    $("status").appendChild(a);
-  }
   if (["no_plan", "quota", "pro_required", "not_in_plan"].includes(code)) {
     const a = document.createElement("a"); a.href = "/paketler"; a.textContent = code === "quota" ? "Paketleri gör" : "Paket seç";
     $("status").appendChild(a);
@@ -1148,14 +1144,13 @@ function renderPrep(msg, kind) {
 function renderAcct(a) {
   if (!a || !a.loggedIn) return;
   const left = a.plan === "trial" ? `Ücretsiz deneme: <b>${a.trialLeft}</b> soru kaldı`
-    : a.plan === "none" ? `<b>Paketin yok</b>` : `Bu hafta kalan: <b>${a.remaining}</b>/${a.weeklyLimit} soru`;
+    : a.plan === "none" ? `<b>Paketin yok</b>` : `Bu hafta kalan: <b>${a.remaining}</b>/${a.weeklyLimit} soru${a.bonus > 0 ? ` <span class="ls gift" title="Geçen hafta programına eksiksiz uydun">🎁 +${a.bonus}</span>` : ""}`;
   // Ders programı: bugünkü ders durumu ve seri
   const L = a.lesson;
   const lessonTxt = !L ? `<a href="/programim">📅 Ders programı oluştur</a>`
     : L.today?.status === "today" ? `<span class="ls today">📅 Bugün ${esc(L.today.t)} dersin var</span>`
     : L.today?.status === "missed" ? `<span class="ls missed">Bugünkü dersini kaçırdın, şimdi telafi et</span>`
-    : L.today?.status === "done" ? `<span class="ls done">✓ Bugünkü dersin tamam</span>`
-    : a.scheduleOnly && !a.lessonDay ? `<span class="ls off">Bugün ders günün değil</span>` : "";
+    : L.today?.status === "done" ? `<span class="ls done">✓ Bugünkü dersin tamam</span>` : "";
   const streak = L && L.streak > 0 ? `<span class="ls streak">🔥 ${L.streak} hafta</span>` : "";
   $("acct").innerHTML = `<span>Merhaba ${esc(a.name)}</span><span>${esc(a.planName)}</span><span>${left}</span>${lessonTxt}${streak}<span class="sp"></span>
     ${a.plan !== "pro" ? `<a href="/paketler">${a.plan === "standard" ? "Pro'ya geç" : "Paket seç"}</a>` : ""}

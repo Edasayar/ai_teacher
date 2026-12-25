@@ -3,8 +3,8 @@ import { q } from "./db";
 import { TRIAL_QUESTIONS, ASK_PER_DAY, type PlanId } from "./config";
 import { getPlan, type Caps } from "./plans";
 import type { User } from "./auth";
-import { todayTR, weekStart, addDays, DAY_SHORT } from "./week";
-import { getSchedule, isLessonDay } from "./schedule";
+import { todayTR, weekStart, addDays } from "./week";
+import { weekReport } from "./schedule";
 export { todayTR };
 
 // Günler Türkiye saatine göre sayılır. Soru hakkı haftalıktır: pazartesi 00:00'da yenilenir.
@@ -13,12 +13,13 @@ export type Access = {
   plan: PlanId | "trial" | "none";
   planName: string;
   endsAt: string | null;
-  weeklyLimit: number;     // haftalık soru hakkı (paket); denemede 0
+  weeklyLimit: number;     // bu haftaki toplam soru hakkı (paket + ödül); denemede 0
+  baseWeekly: number;      // paketin haftalık hakkı
+  bonus: number;           // bu hafta kazanılan seri ödülü (geçen hafta programına eksiksiz uyduysa)
+  streakBonus: number;     // paketin ödül miktarı (programına uyarsa gelecek hafta kazanacağı)
   usedWeek: number;        // bu hafta kullanılan
   remaining: number;       // bu hafta kalan (denemede kalan deneme sorusu)
   weekResetsOn: string;    // hakların yenileneceği pazartesi (YYYY-MM-DD)
-  scheduleOnly: boolean;   // paket yalnızca ders günlerinde mi kullanılıyor
-  lessonDay: boolean;      // bugün öğrencinin ders günü mü (programı yoksa true)
   trialLeft: number;
   topics: boolean;
   caps: Caps;
@@ -56,15 +57,18 @@ export async function getAccess(user: User): Promise<Access> {
   const usedWeek = await usedThisWeek(user.id);
   const weekResetsOn = addDays(weekStart(todayTR()), 7);
   const p = sub ? await getPlan(sub.plan) : undefined;
-  const lessonDay = isLessonDay(await getSchedule(user.id));
   if (sub && p) {
-    return { plan: p.id, planName: p.name, endsAt: new Date(sub.ends_at).toISOString(), weeklyLimit: p.weeklyQuestions,
-      usedWeek, remaining: Math.max(0, p.weeklyQuestions - usedWeek), weekResetsOn, scheduleOnly: p.scheduleOnly, lessonDay,
+    // Seri ödülü: geçen hafta programındaki derslerin hepsini yaptıysa bu hafta ek soru hakkı.
+    const r = p.streakBonus > 0 ? await weekReport(user.id) : null;
+    const bonus = r && r.streak > 0 ? p.streakBonus : 0;
+    const limit = p.weeklyQuestions + bonus;
+    return { plan: p.id, planName: p.name, endsAt: new Date(sub.ends_at).toISOString(), weeklyLimit: limit, baseWeekly: p.weeklyQuestions,
+      bonus, streakBonus: p.streakBonus, usedWeek, remaining: Math.max(0, limit - usedWeek), weekResetsOn,
       trialLeft: 0, topics: p.caps.topics, caps: p.caps };
   }
   const trialLeft = Math.max(0, TRIAL_QUESTIONS - Number(user.trial_used || 0));
   return { plan: trialLeft > 0 ? "trial" : "none", planName: trialLeft > 0 ? "Ücretsiz deneme" : "Paket yok",
-    endsAt: null, weeklyLimit: 0, usedWeek, remaining: trialLeft, weekResetsOn, scheduleOnly: false, lessonDay, trialLeft, topics: false,
+    endsAt: null, weeklyLimit: 0, baseWeekly: 0, bonus: 0, streakBonus: 0, usedWeek, remaining: trialLeft, weekResetsOn, trialLeft, topics: false,
     caps: trialLeft > 0 ? await trialCaps() : NO_CAPS };
 }
 
@@ -97,13 +101,6 @@ export async function consume(user: User, purpose: Purpose, opts: { photo?: bool
     // Fotoğraflı soru: görsel varsa "photo" yetkisi gerekir; yazılı soru için "solve".
     const need: keyof Caps = purpose === "solve" && opts.photo ? "photo" : CAP_FOR[purpose];
     if (!a.caps[need]) return { ok: false, code: need === "topics" ? "pro_required" : "not_in_plan", message: CAP_MSG[need] };
-  }
-
-  // Paket yalnızca ders günlerinde kullanılıyorsa: bugün ders günü değilse soru sorulamaz (hazır dersler her gün açık).
-  if (a.scheduleOnly && !a.lessonDay && a.plan !== "trial" && a.plan !== "none") {
-    const s = await getSchedule(user.id);
-    const days = (s?.slots || []).map((x) => DAY_SHORT[x.d - 1]).join(", ");
-    return { ok: false, code: "not_lesson_day", message: `Bugün ders günün değil${days ? ` (ders günlerin: ${days})` : ""}. Hazır konu anlatımlarını her gün izleyebilirsin; programını Programım sayfasından değiştirebilirsin.` };
   }
 
   if (purpose === "ask") {

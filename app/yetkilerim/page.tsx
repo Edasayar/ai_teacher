@@ -54,9 +54,9 @@ export default async function Yetkilerim() {
         </div>
         {paid && (
           <div className="yk-quota">
-            <div className="lbl"><span>Bu hafta kalan soru hakkı</span><b>{a.remaining} / {a.weeklyLimit}</b></div>
+            <div className="lbl"><span>Bu hafta kalan soru hakkı</span><b>{a.remaining} / {a.weeklyLimit}</b>{a.bonus > 0 && <em className="gift"> 🎁 +{a.bonus} ödül dahil</em>}</div>
             <div className="bar" role="progressbar" aria-label="Bu hafta kalan soru hakkı" aria-valuemin={0} aria-valuemax={a.weeklyLimit} aria-valuenow={a.remaining}><i style={{ width: `${pct}%` }} /></div>
-            <small>Haklar her pazartesi 00:00'da yenilenir{a.scheduleOnly ? "; paketinde soru hakkı ders günlerinde kullanılır" : ""}. Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez.</small>
+            <small>Haklar her pazartesi 00:00'da yenilenir.{a.streakBonus > 0 ? ` Programına eksiksiz uyduğun haftanın ardından +${a.streakBonus} soru ödülü eklenir.` : ""} Hazır konu anlatımlarını izlemek ve ders sırasında araya girip soru sormak hakkından düşmez.</small>
           </div>
         )}
         <div className="yk-cta">
@@ -71,7 +71,7 @@ export default async function Yetkilerim() {
           {lessonWeek ? <span>Bu hafta {lessonWeek.done} / {lessonWeek.total} ders{lessonWeek.streak > 0 ? ` · 🔥 ${lessonWeek.streak} hafta üst üste` : ""}
             {lessonWeek.today?.status === "today" ? ` · Bugün ${lessonWeek.today.t}'da dersin var` : lessonWeek.today?.status === "missed" ? " · Bugünkü dersini kaçırdın" : ""}</span>
             : <span>Henüz ders programın yok. Günlerini ve saatini seç, takvimine ekleyip hatırlatma al.</span>}
-          {a.scheduleOnly && <span>Paketinde soru hakkı yalnızca ders günlerinde kullanılır.</span>}
+          {a.streakBonus > 0 && <span>🎁 Programındaki derslerin hepsini yaptığın her haftanın ardından sonraki hafta +{a.streakBonus} soru hakkı.</span>}
         </div>
         <Link className="btn ghost" href="/programim">{lessonWeek ? "Programımı gör" : "Program oluştur"}</Link>
       </section>

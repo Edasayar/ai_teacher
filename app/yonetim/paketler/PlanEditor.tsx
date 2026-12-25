@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { Plan, CapKey } from "@/lib/plans";
 
 type Cap = { key: CapKey; label: string; desc: string };
-type Draft = Omit<Plan, "updatedAt"> & { priceText: string; daysText: string; weeklyText: string; schedDaysText: string };
+type Draft = Omit<Plan, "updatedAt"> & { priceText: string; daysText: string; weeklyText: string; schedDaysText: string; bonusText: string };
 
 const toDraft = (p: Plan): Draft => ({ ...p, features: [...p.features], caps: { ...p.caps },
-  priceText: String(p.price), daysText: String(p.days), weeklyText: String(p.weeklyQuestions), schedDaysText: String(p.scheduleDays) });
+  priceText: String(p.price), daysText: String(p.days), weeklyText: String(p.weeklyQuestions), schedDaysText: String(p.scheduleDays), bonusText: String(p.streakBonus) });
 
 const tl = (n: number) => new Intl.NumberFormat("tr-TR").format(n);
 const when = (d: string | null) => d ? new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(d)) : "hiç düzenlenmedi";
@@ -100,9 +100,9 @@ export default function PlanEditor({ plans, capabilities }: { plans: Plan[]; cap
             <div className="form">
               <div className="row3">
                 <label>Programda en fazla gün<input type="text" inputMode="numeric" value={d.schedDaysText} onChange={(e) => set({ schedDaysText: e.target.value })} /></label>
+                <label>Seri ödülü (ek soru)<input type="text" inputMode="numeric" value={d.bonusText} onChange={(e) => set({ bonusText: e.target.value })} /></label>
               </div>
-              <label className="check"><input type="checkbox" checked={d.scheduleOnly} onChange={(e) => set({ scheduleOnly: e.target.checked })} />
-                <span><b>Soru hakkı yalnızca ders günlerinde</b> — açıksa öğrenci programındaki günler dışında soru soramaz (hazır konu anlatımları her gün açık). Programı olmayan öğrenci her gün kullanabilir.</span></label>
+              <p className="hint">Programındaki derslerin hepsini yapan öğrenci, sonraki hafta haftalık hakkına ek olarak bu kadar soru kazanır. 0 yazarsan ödül kapanır. Soru hakkı haftanın her günü kullanılabilir.</p>
 
             </div>
           </section>
@@ -156,7 +156,7 @@ export default function PlanEditor({ plans, capabilities }: { plans: Plan[]; cap
             {d.badge.trim() && <span className="badge">{d.badge}</span>}
             <h3>{d.name || "—"}</h3>
             <div className="price">{Number.isFinite(price) ? tl(price) : "—"} TL <small>/ {d.daysText || "—"} gün</small></div>
-            <div className="quota">Haftada {d.weeklyText || "—"} soru{d.scheduleOnly ? " · ders günlerinde" : " · her gün"}</div>
+            <div className="quota">Haftada {d.weeklyText || "—"} soru{Number(d.bonusText) > 0 ? ` · programına uyana +${d.bonusText}` : ""}</div>
             <ul>{d.features.filter((f) => f.trim()).map((f, i) => <li key={i}>{f}</li>)}</ul>
             {!d.active && <span className="off">Satışta değil</span>}
           </div>
@@ -175,7 +175,7 @@ export default function PlanEditor({ plans, capabilities }: { plans: Plan[]; cap
 function payload(d: Draft) {
   return {
     name: d.name.trim(), badge: d.badge.trim(), active: d.active, caps: d.caps,
-    price: Number(d.priceText.replace(",", ".")), days: Number(d.daysText), weeklyQuestions: Number(d.weeklyText), scheduleOnly: d.scheduleOnly, scheduleDays: Number(d.schedDaysText),
+    price: Number(d.priceText.replace(",", ".")), days: Number(d.daysText), weeklyQuestions: Number(d.weeklyText), streakBonus: Number(d.bonusText), scheduleDays: Number(d.schedDaysText),
     features: d.features.map((f) => f.trim()).filter(Boolean),
   };
 }

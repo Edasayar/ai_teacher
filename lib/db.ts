@@ -91,6 +91,7 @@ ALTER TABLE units ALTER COLUMN grade DROP NOT NULL;
 -- Haftalık soru hakkı ve ders programı ayarları (paket başına)
 ALTER TABLE plans ADD COLUMN IF NOT EXISTS weekly_questions INTEGER;
 ALTER TABLE plans ADD COLUMN IF NOT EXISTS schedule_only BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS streak_bonus INT;
 ALTER TABLE plans ADD COLUMN IF NOT EXISTS schedule_days INTEGER NOT NULL DEFAULT 5;
 -- Öğrencinin ders programı: slots = [{"d":1,"t":"19:00"}] (d: 1 Pazartesi … 7 Pazar)
 CREATE TABLE IF NOT EXISTS schedules (

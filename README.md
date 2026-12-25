@@ -43,7 +43,7 @@ Yayındaki dersi öğrenci açtığında kayıtlı ders oynatılır: yapay zekâ
 - **Haftalık hak:** Soru hakkı haftalıktır (pazartesi 00:00, Türkiye saati). Öğrenci istediği gün kullanır. Başlangıç: Standart 40, Pro 80 soru/hafta (yönetim panelinden değişir).
 - **Programım (`/programim`):** Öğrenci ders günlerini (pakete göre en fazla N gün, varsayılan 5) ve saatini seçer. Program **otomatik onaylanır** ve hemen geçerli olur; öğrenci haftada bir değiştirebilir (ilk oluşturma sayılmaz). "Takvimime ekle" düğmesi, her ders için 10 dakika önce hatırlatan bir takvim dosyası (.ics) indirir.
 - **Katılım ve seri:** Ders gününde soru sorulursa, araya girilirse ya da hazır ders izlenirse o günün dersi yapılmış sayılır. Ders saatinden 2 saat sonra hâlâ çalışılmadıysa "kaçırıldı" olur. Programa eksiksiz uyulan ardışık haftalar seri (🔥) olarak gösterilir. Uygulamanın üst çubuğu bugünkü ders durumunu gösterir.
-- **Yalnızca ders günlerinde:** Paket ayarında açıksa (başlangıçta Standart'ta açık), öğrenci programındaki günler dışında soru soramaz; hazır konu anlatımları her gün açık. Programı olmayan öğrenci her gün kullanabilir.
+- **Seri ödülü:** Programındaki derslerin hepsini yapan öğrenci sonraki hafta ek soru hakkı kazanır (başlangıç: Standart +5, Pro +10; paket ayarından değişir, 0 = kapalı). Soru hakkı haftanın her günü kullanılabilir; ders günü kısıtı yoktur.
 - **Yönetim > Öğrenciler (`/yonetim/ogrenciler`):** Her öğrencinin paketi, bu haftaki dersleri (✓ ✕ ●), durumu (programına uyuyor / ders kaçırdı / programı yok), serisi ve son etkinliği. "Geride" ve "Programı yok" filtreleri, arama. Programı haftalık sınır olmadan düzenleyebilir ve kilitleyebilirsin (kilitliyken öğrenci değiştiremez).
 
 ### Soru çözümü
@@ -59,7 +59,7 @@ Soru çözümü bütün derslerde ve seviyelerde çalışır (LGS, TYT, AYT; say
 | | Standart | Pro |
 |---|---|---|
 | Fiyat | 199 TL / 30 gün | 349 TL / 30 gün |
-| Haftalık soru | 40 (yalnızca ders günlerinde) | 80 (her gün) |
+| Haftalık soru | 40 (+5 seri ödülü) | 80 (+10 seri ödülü) |
 | Fotoğraflı soru, sesli anlatım, araya girme, yoklama, benzer soru | ✓ | ✓ |
 | Ünite ünite konu anlatımı | – | ✓ |
 

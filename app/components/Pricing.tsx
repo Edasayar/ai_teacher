@@ -14,7 +14,7 @@ export default async function Pricing({ current }: { current?: string | null }) 
             {p.badge && <span className="badge">{p.badge}</span>}
             <h3>{p.name}</h3>
             <div className="price">{tl(p.price)} TL <small>/ {p.days} gün</small></div>
-            <div className="quota">Haftada {p.weeklyQuestions} soru{p.scheduleOnly ? " · ders günlerinde" : " · her gün"}</div>
+            <div className="quota">Haftada {p.weeklyQuestions} soru{p.streakBonus > 0 ? ` · programına uyana +${p.streakBonus}` : ""}</div>
             <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             <Link className={`btn block ${p.id === "pro" ? "chalk" : "red"}`} href={`/odeme/${p.id}`}>
               {current === p.id ? "Süreyi uzat" : `${p.name} paketini al`}
